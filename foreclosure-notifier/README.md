@@ -1,18 +1,36 @@
-# Foreclosure Notifier
+# 🏠 Foreclosure Notifier
 
-Ein Node.js-basierter Web-Crawler für Zwangsversteigerungen mit E-Mail-Benachrichtigungen.
+Ein automatisierter Web-Crawler für Zwangsversteigerungen mit E-Mail-Benachrichtigungen. Das System überwacht täglich Zwangsversteigerungs-Websites und benachrichtigt dich per E-Mail über neue Angebote.
 
-## Features
+---
 
-- 🕷️ **Web-Crawling**: Automatisches Crawling von Zwangsversteigerungs-Websites
-- 📧 **E-Mail-Benachrichtigungen**: Sofortige Benachrichtigung bei neuen Angeboten
-- 💾 **Datenpersistierung**: SQLite-Datenbank für Historie und Duplikat-Erkennung
-- ⏰ **Scheduling**: Automatische tägliche Ausführung via Cron-Jobs
-- 🔍 **Flexible Crawling-Methoden**: Unterstützung für statische und JavaScript-heavy Websites
+## 📚 Dokumentation
 
-## Installation
+- **[⚡ Quickstart Guide](QUICKSTART.md)** - Schnelleinstieg in 5 Minuten
+- **[🚀 Deployment Guide](DEPLOYMENT.md)** - Detaillierte Synology-Anleitung
+- **[📜 Scripts Overview](SCRIPTS.md)** - Alle verfügbaren npm-Scripts
+- **[📝 Changelog](CHANGELOG.md)** - Versionshistorie
 
-### Lokale Entwicklung
+---
+
+## ✨ Features
+
+- 🕷️ **Automatisches Web-Crawling** - Überwacht Zwangsversteigerungs-Websites
+- 📧 **E-Mail-Benachrichtigungen** - Sofortige Benachrichtigung bei neuen Angeboten
+- 🖼️ **Mit Bildern** - Zeigt Fotos der Immobilien in der E-Mail
+- 💾 **Duplikat-Erkennung** - Verhindert mehrfache Benachrichtigungen
+- ⏰ **Zeitgesteuert** - Automatische tägliche Ausführung via Cron
+- 🎨 **Professionelle E-Mails** - Übersichtliches HTML-Layout
+
+## 🚀 Schnellstart
+
+### Voraussetzungen
+
+- Node.js v18 oder höher
+- SMTP-Server für E-Mail-Versand
+- (Optional) Synology NAS für 24/7-Betrieb
+
+### Installation
 
 1. **Repository klonen**
 ```bash
@@ -28,74 +46,30 @@ npm install
 3. **Umgebungsvariablen konfigurieren**
 ```bash
 cp env.example .env
-# .env-Datei bearbeiten und deine Einstellungen eintragen
+# Bearbeite .env mit deinen Einstellungen
 ```
 
-4. **Anwendung starten**
+4. **E-Mail-Konfiguration testen**
 ```bash
-# Entwicklung
-npm run dev
+npm run test-email
+```
 
-# Produktion
+5. **System starten**
+```bash
 npm start
 ```
 
-### Deployment auf Synology DS224+
-
-1. **SSH-Zugriff zur Synology**
-```bash
-ssh admin@[DEINE-SYNOLOGY-IP]
-```
-
-2. **Projekt-Verzeichnis erstellen**
-```bash
-mkdir -p /volume1/docker/foreclosure-notifier
-cd /volume1/docker/foreclosure-notifier
-```
-
-3. **Code übertragen**
-```bash
-# Option A: Git Clone (falls Repository verfügbar)
-git clone <repository-url> .
-
-# Option B: SCP/SFTP von lokalem PC
-# scp -r ./foreclosure-notifier admin@[SYNOLOGY-IP]:/volume1/docker/
-```
-
-4. **Dependencies installieren**
-```bash
-npm install --production
-```
-
-5. **Umgebungsvariablen konfigurieren**
-```bash
-cp env.example .env
-nano .env  # oder vi .env
-```
-
-6. **Anwendung starten**
-```bash
-# Einmaliger Test
-node src/index.js
-
-# Als Service (mit PM2)
-npm install -g pm2
-pm2 start src/index.js --name foreclosure-notifier
-pm2 save
-pm2 startup
-```
-
-## Konfiguration
+## ⚙️ Konfiguration
 
 ### Umgebungsvariablen (.env)
 
 ```env
 # E-Mail-Konfiguration
-SMTP_HOST=your-smtp-host.com
-SMTP_PORT=587
-SMTP_USER=your-email@domain.com
-SMTP_PASS=your-email-password
-NOTIFICATION_EMAIL=your-notification-email@domain.com
+SMTP_HOST=mail.example.com
+SMTP_PORT=25
+SMTP_USER=notifications@example.com
+SMTP_PASS=dein-passwort
+NOTIFICATION_EMAIL=deine-email@example.com
 
 # Datenbank
 DATABASE_PATH=./data/foreclosures.db
@@ -109,111 +83,177 @@ LOG_LEVEL=info
 LOG_FILE=./logs/foreclosure-notifier.log
 
 # Ziel-Websites (kommagetrennt)
-TARGET_WEBSITES=https://example-auction-site.com,https://another-auction-site.com
+TARGET_WEBSITES=https://versteigerungspool.de/amtsgerichte/mannheim.2739/zwangsversteigerungen
 ```
 
-### Cron-Expression
+### Cron-Zeitplan anpassen
 
 Die `CRAWL_INTERVAL` Variable verwendet Cron-Syntax:
 - `0 8 * * *` - Täglich um 8:00 Uhr
 - `0 */6 * * *` - Alle 6 Stunden
 - `0 8 * * 1` - Jeden Montag um 8:00 Uhr
+- `0 8,20 * * *` - Täglich um 8:00 und 20:00 Uhr
 
-## Verwendung
+## 🧪 Tests
 
-### Manueller Crawl
+### E-Mail-Konfiguration testen
 ```bash
-node -e "const app = require('./src/index.js'); app.runOnce();"
+npm run test-email
 ```
 
-### Logs anzeigen
+### Duplikat-Erkennung testen
 ```bash
-tail -f logs/combined.log
-tail -f logs/error.log
+npm run test-duplicates
 ```
 
-### Datenbank einsehen
-```bash
-sqlite3 data/foreclosures.db
-.tables
-SELECT * FROM auctions LIMIT 10;
-```
-
-## Website-spezifische Anpassungen
-
-Der Crawler verwendet generische Selektoren, die für spezifische Websites angepasst werden müssen:
-
-### Crawler anpassen (src/services/crawler.js)
-
-```javascript
-// Beispiel für spezifische Website
-if (url.includes('specific-auction-site.com')) {
-    // Spezifische Selektoren für diese Website
-    $('.specific-auction-class').each((index, element) => {
-        // Spezifische Extraktion
-    });
-}
-```
-
-## Troubleshooting
-
-### Häufige Probleme
-
-1. **E-Mail-Versand schlägt fehl**
-   - SMTP-Credentials überprüfen
-   - Firewall-Einstellungen prüfen
-   - Test-E-Mail senden: `node -e "require('./src/services/emailService').testEmail()"`
-
-2. **Crawling schlägt fehl**
-   - Website-Erreichbarkeit prüfen
-   - User-Agent anpassen
-   - Timeout-Werte erhöhen
-
-3. **Datenbank-Fehler**
-   - Schreibrechte für data/ Verzeichnis prüfen
-   - SQLite-Installation überprüfen
-
-### Logs
-
-- **Info-Logs**: `logs/combined.log`
-- **Error-Logs**: `logs/error.log`
-- **Console-Output**: Bei Entwicklungsumgebung
-
-## Entwicklung
-
-### Projektstruktur
+## 📁 Projektstruktur
 
 ```
 foreclosure-notifier/
 ├── src/
-│   ├── index.js              # Hauptanwendung
+│   ├── index.js              # Hauptanwendung mit Scheduler
 │   ├── services/
 │   │   ├── crawler.js        # Web-Crawling-Logik
-│   │   ├── database.js       # Datenbank-Operationen
+│   │   ├── database.js       # SQLite-Datenbank
 │   │   └── emailService.js   # E-Mail-Versand
 │   └── utils/
-│       └── logger.js         # Logging-Konfiguration
-├── data/                     # SQLite-Datenbank
-├── logs/                     # Log-Dateien
+│       └── logger.js         # Logging
+├── scripts/
+│   └── deploy.js             # Deployment-Script
+├── data/                     # SQLite-Datenbank (auto-generiert)
+├── logs/                     # Log-Dateien (auto-generiert)
+├── test-email.js             # E-Mail-Test
+├── test-new-auctions-only.js # Duplikat-Test
 ├── package.json
 ├── env.example
 └── README.md
 ```
 
-### Tests
+## 🖥️ Deployment
+
+### Lokal ausführen
 
 ```bash
-npm test
+# Einmalig ausführen
+npm start
+
+# Mit Nodemon (Development)
+npm run dev
 ```
 
-### Code-Qualität
+### Auf Synology NAS deployen
 
+1. **SSH zur Synology**
 ```bash
-npm run lint
+ssh admin@[SYNOLOGY-IP]
 ```
 
-## Lizenz
+2. **Projekt-Verzeichnis erstellen**
+```bash
+mkdir -p /volume1/docker/foreclosure-notifier
+cd /volume1/docker/foreclosure-notifier
+```
 
-MIT License
+3. **Code übertragen**
+```bash
+# Von deinem PC:
+scp -r ./foreclosure-notifier/* admin@[SYNOLOGY-IP]:/volume1/docker/foreclosure-notifier/
+```
 
+4. **Dependencies installieren**
+```bash
+npm install --production
+```
 
+5. **Als Service mit PM2 einrichten**
+```bash
+npm install -g pm2
+pm2 start src/index.js --name foreclosure-notifier
+pm2 save
+pm2 startup
+```
+
+6. **Status prüfen**
+```bash
+pm2 status
+pm2 logs foreclosure-notifier
+```
+
+## 📧 E-Mail-Format
+
+Die E-Mails enthalten für jede Auktion:
+- 🖼️ **Foto der Immobilie**
+- 📌 **Titel** (z.B. "2-Zimmer-Wohnung")
+- 📍 **Ort** (z.B. "68307 Mannheim")
+- 📅 **Versteigerungstermin** (z.B. "14.10.2025")
+- 💰 **Verkehrswert** (z.B. "346.700,00 €")
+- 🔗 **"Zum Angebot" Button** - Link zur Detailseite
+
+## 🔄 Wie funktioniert die Duplikat-Erkennung?
+
+1. Jede Auktion erhält eine eindeutige ID basierend auf Titel, Adresse, Preis und Datum
+2. Die SQLite-Datenbank speichert alle gesehenen Auktionen
+3. Bei jedem Crawl werden nur neue Auktionen (noch nicht in DB) per E-Mail versendet
+4. Bereits bekannte Auktionen werden ignoriert
+
+**Beispiel:**
+- **Tag 1**: 12 Auktionen gefunden → 12 neue → E-Mail mit 12 Auktionen ✅
+- **Tag 2**: 12 Auktionen gefunden → 0 neue → Keine E-Mail ✅
+- **Tag 3**: 14 Auktionen gefunden → 2 neue → E-Mail mit 2 neuen Auktionen ✅
+
+## 🛠️ Troubleshooting
+
+### E-Mail-Versand schlägt fehl
+```bash
+# SMTP-Credentials überprüfen
+# Firewall-Einstellungen prüfen
+# Test-E-Mail senden:
+npm run test-email
+```
+
+### Keine Auktionen gefunden
+```bash
+# Website-Erreichbarkeit prüfen
+# Logs überprüfen:
+tail -f logs/combined.log
+```
+
+### Datenbank-Fehler
+```bash
+# Schreibrechte für data/ Verzeichnis prüfen
+# Datenbank neu erstellen:
+rm data/foreclosures.db
+npm start
+```
+
+## 📊 Logs
+
+- **Info-Logs**: `logs/combined.log`
+- **Error-Logs**: `logs/error.log`
+- **Console-Output**: Bei Development-Modus
+
+## 🔐 Sicherheit
+
+- ⚠️ **Niemals `.env` committen** - Enthält sensible Zugangsdaten
+- ✅ `.env` ist bereits in `.gitignore`
+- ✅ Verwende starke Passwörter für SMTP
+- ✅ Logs enthalten keine Passwörter
+
+## 🤝 Beitragen
+
+Dieses Projekt ist für persönlichen Gebrauch entwickelt. Bei Fragen oder Verbesserungsvorschlägen, erstelle gerne ein Issue.
+
+## 📝 Lizenz
+
+MIT License - Siehe LICENSE-Datei für Details
+
+## 🙏 Danksagungen
+
+- [Puppeteer](https://pptr.dev/) - Headless Chrome für Web-Crawling
+- [Nodemailer](https://nodemailer.com/) - E-Mail-Versand
+- [SQLite](https://www.sqlite.org/) - Leichtgewichtige Datenbank
+- [Node-Cron](https://github.com/node-cron/node-cron) - Cron-Job Scheduler
+
+---
+
+**Made with ❤️ for finding great real estate deals**

@@ -63,20 +63,29 @@ class ForeclosureNotifier {
             for (const website of targetWebsites) {
                 logger.info(`Crawling website: ${website}`);
                 
-                const newAuctions = await this.crawler.crawlWebsite(website);
+                const allAuctions = await this.crawler.crawlWebsite(website);
                 
-                if (newAuctions.length > 0) {
-                    logger.info(`Found ${newAuctions.length} new auctions`);
+                if (allAuctions.length > 0) {
+                    logger.info(`Found ${allAuctions.length} auctions`);
                     
-                    // Save new auctions to database
-                    await this.database.saveAuctions(newAuctions);
+                    // Save auctions to database (only new ones will be inserted)
+                    const newCount = await this.database.saveAuctions(allAuctions);
                     
-                    // Send email notification
-                    await this.emailService.sendNotification(newAuctions);
-                    
-                    logger.info('Email notification sent');
+                    if (newCount > 0) {
+                        logger.info(`${newCount} new auctions detected`);
+                        
+                        // Filter to get only the new auctions for email
+                        const newAuctions = allAuctions.slice(0, newCount);
+                        
+                        // Send email notification only for new auctions
+                        await this.emailService.sendNotification(newAuctions);
+                        
+                        logger.info(`Email notification sent for ${newCount} new auctions`);
+                    } else {
+                        logger.info('No new auctions found - no email sent');
+                    }
                 } else {
-                    logger.info('No new auctions found');
+                    logger.info('No auctions found on website');
                 }
             }
             
