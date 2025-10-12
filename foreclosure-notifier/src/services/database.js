@@ -43,6 +43,10 @@ class Database {
                     description TEXT,
                     source TEXT,
                     crawled_at TEXT,
+                    aktenzeichen TEXT,
+                    amtsgericht TEXT,
+                    property_type TEXT,
+                    details TEXT,
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 )
             `;
@@ -82,8 +86,8 @@ class Database {
         return new Promise((resolve, reject) => {
             const stmt = this.db.prepare(`
                 INSERT OR IGNORE INTO auctions 
-                (id, title, address, price, date, link, description, source, crawled_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (id, title, address, price, date, link, description, source, crawled_at, aktenzeichen, amtsgericht, property_type, details)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `);
 
             let newCount = 0;
@@ -99,7 +103,11 @@ class Database {
                     auction.link,
                     auction.description,
                     auction.source,
-                    auction.crawledAt
+                    auction.crawledAt,
+                    auction.aktenzeichen,
+                    auction.amtsgericht,
+                    auction.details?.propertyType,
+                    JSON.stringify(auction.details)
                 ], function(err) {
                     if (err) {
                         logger.error('Error saving auction:', err);

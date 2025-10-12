@@ -8,6 +8,7 @@
     "dev": "nodemon src/index.js",
     "test": "jest",
     "test-email": "node test-email.js",
+    "test-crawler": "node test-crawler.js",
     "deploy": "node scripts/deploy.js"
   },
   "keywords": ["crawler", "foreclosure", "auction", "notifications"],

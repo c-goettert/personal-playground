@@ -9,7 +9,7 @@ class EmailService {
 
     async initialize() {
         try {
-            this.transporter = nodemailer.createTransporter({
+            this.transporter = nodemailer.createTransport({
                 host: process.env.SMTP_HOST,
                 port: parseInt(process.env.SMTP_PORT) || 25,
                 secure: false, // false for STARTTLS
@@ -66,14 +66,19 @@ class EmailService {
         <head>
             <meta charset="UTF-8">
             <style>
-                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                .header { background-color: #f4f4f4; padding: 20px; text-align: center; }
-                .auction { border: 1px solid #ddd; margin: 15px 0; padding: 15px; border-radius: 5px; }
-                .auction h3 { margin-top: 0; color: #2c3e50; }
-                .auction .price { font-weight: bold; color: #e74c3c; font-size: 1.1em; }
-                .auction .date { color: #7f8c8d; font-style: italic; }
-                .auction .link { margin-top: 10px; }
-                .auction .link a { color: #3498db; text-decoration: none; }
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+                .header { background-color: #2c3e50; color: white; padding: 20px; text-align: center; }
+                .header h1 { margin: 0; color: white; }
+                .auction { border: 2px solid #e0e0e0; margin: 20px 0; padding: 20px; border-radius: 8px; background-color: #fafafa; }
+                .auction h3 { margin-top: 0; color: #2c3e50; font-size: 1.3em; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+                .auction-image { text-align: center; margin-bottom: 15px; }
+                .auction-details { background-color: white; padding: 15px; border-radius: 5px; margin: 10px 0; }
+                .detail-item { margin: 8px 0; padding: 5px 0; }
+                .detail-item strong { color: #2c3e50; }
+                .price-highlight { background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 10px; font-size: 1.1em; font-weight: bold; color: #856404; }
+                .auction .link { margin-top: 15px; text-align: center; }
+                .auction .link .btn-primary { display: inline-block; color: white; text-decoration: none; background-color: #3498db; padding: 12px 24px; border-radius: 6px; font-weight: bold; font-size: 1.05em; }
+                .auction .link .btn-primary:hover { background-color: #2980b9; }
                 .footer { margin-top: 30px; padding: 20px; background-color: #f8f9fa; text-align: center; font-size: 0.9em; color: #6c757d; }
             </style>
         </head>
@@ -87,12 +92,14 @@ class EmailService {
         auctions.forEach((auction, index) => {
             html += `
             <div class="auction">
+                ${auction.image ? `<div class="auction-image"><img src="${auction.image}" alt="${auction.title}" style="max-width: 100%; height: auto; border-radius: 5px; margin-bottom: 15px;"></div>` : ''}
                 <h3>${auction.title || 'Zwangsversteigerung'}</h3>
-                ${auction.address ? `<p><strong>Adresse:</strong> ${auction.address}</p>` : ''}
-                ${auction.price ? `<p class="price">Preis: ${auction.price}</p>` : ''}
-                ${auction.date ? `<p class="date">Termin: ${auction.date}</p>` : ''}
-                ${auction.description ? `<p><strong>Beschreibung:</strong> ${auction.description}</p>` : ''}
-                ${auction.link ? `<div class="link"><a href="${auction.link}" target="_blank">Details anzeigen</a></div>` : ''}
+                <div class="auction-details">
+                    ${auction.address ? `<div class="detail-item"><strong>📍 Ort:</strong> ${auction.address}</div>` : ''}
+                    ${auction.date ? `<div class="detail-item"><strong>📅 Versteigerungstermin:</strong> ${auction.date}</div>` : ''}
+                    ${auction.price ? `<div class="detail-item price-highlight"><strong>💰 Verkehrswert:</strong> ${auction.price}</div>` : ''}
+                </div>
+                ${auction.link ? `<div class="link"><a href="${auction.link}" target="_blank" class="btn-primary">🔗 Zum Angebot</a></div>` : ''}
             </div>
             `;
         });
@@ -117,12 +124,12 @@ class EmailService {
         text += `Es wurden ${auctions.length} neue Angebote gefunden:\n\n`;
 
         auctions.forEach((auction, index) => {
-            text += `${index + 1}. ${auction.title || 'Zwangsversteigerung'}\n`;
-            if (auction.address) text += `   Adresse: ${auction.address}\n`;
-            if (auction.price) text += `   Preis: ${auction.price}\n`;
-            if (auction.date) text += `   Termin: ${auction.date}\n`;
-            if (auction.description) text += `   Beschreibung: ${auction.description}\n`;
-            if (auction.link) text += `   Link: ${auction.link}\n`;
+            text += `\n${index + 1}. ${auction.title || 'Zwangsversteigerung'}\n`;
+            text += `${'='.repeat(50)}\n`;
+            if (auction.address) text += `📍 Ort: ${auction.address}\n`;
+            if (auction.date) text += `📅 Versteigerungstermin: ${auction.date}\n`;
+            if (auction.price) text += `💰 Verkehrswert: ${auction.price}\n`;
+            if (auction.link) text += `🔗 Link: ${auction.link}\n`;
             text += `\n`;
         });
 
