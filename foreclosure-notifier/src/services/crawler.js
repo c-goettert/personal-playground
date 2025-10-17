@@ -255,14 +255,22 @@ class Crawler {
                     // Extract image from the same card
                     const cardImage = card.querySelector('img.card-img-top, img[class*="card-img"]');
                     if (cardImage && cardImage.src) {
-                        // Filter out SVG placeholders and icons
-                        const imgSrc = cardImage.src;
-                        if (!imgSrc.includes('.svg') && 
-                            !imgSrc.includes('cancelled') && 
-                            !imgSrc.includes('placeholder') &&
-                            !imgSrc.includes('logo') &&
-                            !imgSrc.includes('icon')) {
-                            auction.image = imgSrc;
+                        // Check if this is a cancelled auction (Terminaufhebung)
+                        const imgAlt = cardImage.alt || '';
+                        if (imgAlt.toLowerCase().includes('termin aufgehoben') || 
+                            imgAlt.toLowerCase().includes('terminaufhebung')) {
+                            // Mark this auction as cancelled - skip it
+                            auction.cancelled = true;
+                        } else {
+                            // Filter out SVG placeholders and icons
+                            const imgSrc = cardImage.src;
+                            if (!imgSrc.includes('.svg') && 
+                                !imgSrc.includes('cancelled') && 
+                                !imgSrc.includes('placeholder') &&
+                                !imgSrc.includes('logo') &&
+                                !imgSrc.includes('icon')) {
+                                auction.image = imgSrc;
+                            }
                         }
                     }
                     
@@ -312,8 +320,8 @@ class Crawler {
                         }, 0)).toString(16).substring(0, 16);
                     }
                     
-                    // Only add if we have meaningful data
-                    if (auction.title && (auction.address || auction.price || auction.date)) {
+                    // Only add if we have meaningful data and auction is not cancelled
+                    if (!auction.cancelled && auction.title && (auction.address || auction.price || auction.date)) {
                         results.push(auction);
                     }
                 });
