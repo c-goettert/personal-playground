@@ -9,8 +9,7 @@
     "test-email": "node test-email.js",
     "test-all": "node test-all-auctions.js",
     "test-duplicates": "node test-new-auctions-only.js",
-    "deploy": "node scripts/deploy.js",
-    "deploy-synology": "powershell -ExecutionPolicy Bypass -File ./deploy-to-synology.ps1"
+    "deploy": "powershell -ExecutionPolicy Bypass -File ./deploy.ps1"
   },
   "keywords": [
     "crawler",
