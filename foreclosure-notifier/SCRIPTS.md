@@ -44,6 +44,25 @@ npm run test-email
 
 ---
 
+### `npm run test-all`
+Versendet E-Mail mit ALLEN aktuellen Auktionen (für Entwicklung/Tests).
+
+```bash
+npm run test-all
+```
+
+**Was passiert:**
+- Crawlt die Website
+- Versendet E-Mail mit allen gefundenen Auktionen
+- Ignoriert die Duplikat-Erkennung
+
+**Verwendung:**
+- Für Entwicklung und Tests
+- Zum Testen des E-Mail-Layouts
+- Zum Überprüfen aller verfügbaren Angebote
+
+---
+
 ### `npm run test-duplicates`
 Demonstriert die Duplikat-Erkennung.
 

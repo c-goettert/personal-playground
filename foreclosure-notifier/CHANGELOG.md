@@ -55,3 +55,5 @@ Für jede Zwangsversteigerung:
 
 **Format basiert auf [Keep a Changelog](https://keepachangelog.com/)**
 
+
+

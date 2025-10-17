@@ -66,3 +66,5 @@ pm2 restart foreclosure-notifier
 
 **Für Details siehe [README.md](README.md) und [DEPLOYMENT.md](DEPLOYMENT.md)**
 
+
+

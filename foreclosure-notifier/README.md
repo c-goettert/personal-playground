@@ -7,7 +7,8 @@ Ein automatisierter Web-Crawler für Zwangsversteigerungen mit E-Mail-Benachrich
 ## 📚 Dokumentation
 
 - **[⚡ Quickstart Guide](QUICKSTART.md)** - Schnelleinstieg in 5 Minuten
-- **[🚀 Deployment Guide](DEPLOYMENT.md)** - Detaillierte Synology-Anleitung
+- **[🚀 Deployment Guide](DEPLOY-GUIDE.md)** - Automatisiertes Synology-Deployment
+- **[🔐 SSH-Keys Setup](SETUP-SSH-KEYS.md)** - Passwortloses Deployment einrichten
 - **[📜 Scripts Overview](SCRIPTS.md)** - Alle verfügbaren npm-Scripts
 - **[📝 Changelog](CHANGELOG.md)** - Versionshistorie
 
@@ -140,6 +141,20 @@ npm start
 # Mit Nodemon (Development)
 npm run dev
 ```
+
+### 🔐 SSH-Keys einrichten (Empfohlen)
+
+Für passwortloses und sicheres Deployment wird die Verwendung von SSH-Keys empfohlen:
+
+**Vorteile:**
+- ✅ Sicherer als Passwörter
+- ✅ Kein Passwort in `.env` speichern
+- ✅ Automatisiertes Deployment ohne Interaktion
+
+**Anleitung:**
+Folge der offiziellen Synology-Anleitung: [SSH-Keys auf Synology einrichten](https://kb.synology.com/de-de/DSM/tutorial/How_to_log_in_to_DSM_with_key_pairs_as_admin_or_root_permission_via_SSH_on_computers)
+
+Oder siehe unsere Kurzanleitung: [SETUP-SSH-KEYS.md](SETUP-SSH-KEYS.md)
 
 ### Auf Synology NAS deployen
 
