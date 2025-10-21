@@ -62,6 +62,10 @@ $files = @(
     "package-lock.json",
     "env.example",
     ".env",
+    "run-once.js",
+    "Dockerfile",
+    "docker-compose.yml",
+    ".dockerignore",
     "test-email.js",
     "test-new-auctions-only.js",
     "test-all-auctions.js",
@@ -71,9 +75,11 @@ $files = @(
     "QUICKSTART.md",
     "DEPLOYMENT.md",
     "DEPLOY-GUIDE.md",
+    "DOCKER-SETUP.md",
     "SETUP-SSH-KEYS.md",
     "SCRIPTS.md",
     "CHANGELOG.md",
+    "CRON-SETUP.md",
     "LICENSE"
 )
 

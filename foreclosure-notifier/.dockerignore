@@ -1,0 +1,16 @@
+# Docker ignore file
+node_modules
+npm-debug.log
+data
+logs
+.env
+.git
+.gitignore
+README.md
+*.md
+test-*.js
+deploy*.ps1
+deploy*.sh
+
+
+

@@ -4,8 +4,8 @@
   "description": "Automated web crawler for foreclosure auctions with email notifications",
   "main": "src/index.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "start": "node run-once.js",
+    "dev": "nodemon run-once.js",
     "test-email": "node test-email.js",
     "test-all": "node test-all-auctions.js",
     "test-duplicates": "node test-new-auctions-only.js",
@@ -31,7 +31,6 @@
     "puppeteer": "^21.5.0",
     "cheerio": "^1.0.0-rc.12",
     "axios": "^1.6.0",
-    "node-cron": "^3.0.3",
     "nodemailer": "^6.9.7",
     "sqlite3": "^5.1.6",
     "dotenv": "^16.3.1",

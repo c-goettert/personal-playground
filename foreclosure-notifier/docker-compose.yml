@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  foreclosure-notifier:
+    build: .
+    container_name: foreclosure-notifier
+    restart: "no"  # Don't auto-restart, we'll run via cron
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    network_mode: bridge
+
+
+
