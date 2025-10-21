@@ -177,4 +177,17 @@ cat /volume1/Galway/GIT/foreclosure-notifier/logs/error.log
 
 **Das ist die beste Lösung für deine Synology!** Docker bringt alle Bibliotheken mit und läuft nur on-demand. 🐳
 
+## Test docker auf der Synology:
+
+cd "/volume1/Galway/Docker/Forclosure Notifier"
+
+# Altes Image entfernen
+sudo docker rmi foreclosure-notifier
+
+# Neues Image laden
+sudo docker load -i foreclosure-notifier-image.tar
+
+
+sudo docker run --rm -v "/volume1/Galway/Docker/Forclosure Notifier/data:/app/data" -v "/volume1/Galway/Docker/Forclosure Notifier/logs:/app/logs" --env-file "/volume1/Galway/Docker/Forclosure Notifier/.env" foreclosure-notifier
+
 

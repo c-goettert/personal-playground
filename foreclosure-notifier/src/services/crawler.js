@@ -165,10 +165,11 @@ class Crawler {
                 '--disable-gpu',
                 '--disable-software-rasterizer',
                 '--disable-extensions',
-                '--no-first-run',
-                '--no-zygote',
-                '--single-process'
-            ]
+                '--disable-accelerated-2d-canvas',
+                '--disable-web-security'
+            ],
+            protocolTimeout: 60000,
+            dumpio: false
         });
 
         try {
