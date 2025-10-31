@@ -35,7 +35,7 @@ async function testNewAuctionsOnly() {
         console.log(`✅ ${newCount1} new auctions saved to database`);
         
         if (newCount1 > 0) {
-            const newAuctions1 = allAuctions1.slice(0, newCount1);
+            const newAuctions1 = allAuctions1.filter(auction => auction.isNew);
             console.log(`📧 Would send email with ${newAuctions1.length} new auctions`);
             console.log('   Example titles:');
             newAuctions1.slice(0, 3).forEach((a, i) => {
@@ -59,7 +59,8 @@ async function testNewAuctionsOnly() {
         console.log(`✅ ${newCount2} new auctions saved to database`);
         
         if (newCount2 > 0) {
-            console.log(`📧 Would send email with ${newCount2} new auctions`);
+            const newAuctions2 = allAuctions2.filter(auction => auction.isNew);
+            console.log(`📧 Would send email with ${newAuctions2.length} new auctions`);
         } else {
             console.log(`✅ No new auctions - NO EMAIL SENT`);
         }

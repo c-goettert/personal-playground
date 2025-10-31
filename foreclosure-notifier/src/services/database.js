@@ -83,12 +83,25 @@ class Database {
     }
 
     async saveAuctions(auctions) {
+        if (!Array.isArray(auctions) || auctions.length === 0) {
+            return 0;
+        }
+
+        // Reset isNew flag before processing
+        auctions.forEach(auction => {
+            auction.isNew = false;
+        });
+
         return new Promise((resolve, reject) => {
             const stmt = this.db.prepare(`
                 INSERT OR IGNORE INTO auctions 
                 (id, title, address, price, date, link, description, source, crawled_at, aktenzeichen, amtsgericht, property_type, details)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `);
+            `, (err) => {
+                if (err) {
+                    reject(err);
+                }
+            });
 
             let newCount = 0;
             let processed = 0;
@@ -113,8 +126,9 @@ class Database {
                         logger.error('Error saving auction:', err);
                     } else if (this.changes > 0) {
                         newCount++;
+                        auction.isNew = true;
                     }
-                    
+
                     processed++;
                     if (processed === auctions.length) {
                         stmt.finalize();

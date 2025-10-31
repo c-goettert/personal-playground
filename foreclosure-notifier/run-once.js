@@ -55,11 +55,15 @@ async function runOnce() {
                         logger.info(`Detected ${newCount} NEW auctions`);
 
                         // Get only the new auctions for email
-                        const newAuctions = allAuctions.slice(0, newCount);
+                        const newAuctions = allAuctions.filter(auction => auction.isNew);
+
+                        if (newAuctions.length !== newCount) {
+                            logger.warn(`Expected ${newCount} new auctions, but identified ${newAuctions.length}. Proceeding with identified new auctions.`);
+                        }
 
                         // Send email notification
                         await emailService.sendNotification(newAuctions);
-                        logger.info(`Email sent with ${newCount} new auctions`);
+                        logger.info(`Email sent with ${newAuctions.length} new auctions`);
                     } else {
                         logger.info('No new auctions - no email sent');
                     }

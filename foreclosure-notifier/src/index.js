@@ -70,17 +70,21 @@ class ForeclosureNotifier {
                     
                     // Save auctions to database (only new ones will be inserted)
                     const newCount = await this.database.saveAuctions(allAuctions);
-                    
+
                     if (newCount > 0) {
                         logger.info(`${newCount} new auctions detected`);
-                        
+
                         // Filter to get only the new auctions for email
-                        const newAuctions = allAuctions.slice(0, newCount);
-                        
+                        const newAuctions = allAuctions.filter(auction => auction.isNew);
+
+                        if (newAuctions.length !== newCount) {
+                            logger.warn(`Expected ${newCount} new auctions, but identified ${newAuctions.length}. Proceeding with identified new auctions.`);
+                        }
+
                         // Send email notification only for new auctions
                         await this.emailService.sendNotification(newAuctions);
-                        
-                        logger.info(`Email notification sent for ${newCount} new auctions`);
+
+                        logger.info(`Email notification sent for ${newAuctions.length} new auctions`);
                     } else {
                         logger.info('No new auctions found - no email sent');
                     }

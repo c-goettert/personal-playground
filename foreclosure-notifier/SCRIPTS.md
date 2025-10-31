@@ -1,187 +1,62 @@
 # 📜 Available Scripts
 
-Übersicht über alle verfügbaren npm-Scripts und deren Verwendung.
+Kurzer Überblick über die npm-Skripte in diesem Projekt.
 
-## 🚀 Production Scripts
+---
+
+## 🚀 Laufzeit
 
 ### `npm start`
-Startet die Anwendung im Production-Modus mit Cron-Scheduler.
-
 ```bash
 npm start
 ```
-
-**Was passiert:**
-- Initialisiert Datenbank, E-Mail-Service und Crawler
-- Startet Cron-Scheduler (Standard: täglich um 8:00 Uhr)
-- Läuft dauerhaft bis manuell gestoppt
-
-**Verwendung:**
-- Für lokale Tests
-- Für einmalige Ausführung
-- Nicht für 24/7-Betrieb (verwende stattdessen PM2)
-
----
-
-## 🧪 Test Scripts
-
-### `npm run test-email`
-Testet die E-Mail-Konfiguration.
-
-```bash
-npm run test-email
-```
-
-**Was passiert:**
-- Verbindet sich zum SMTP-Server
-- Versendet eine Test-E-Mail
-- Zeigt detaillierte Fehler bei Problemen
-
-**Verwendung:**
-- Nach initialer Konfiguration
-- Nach Änderungen der SMTP-Einstellungen
-- Bei E-Mail-Problemen
-
----
-
-### `npm run test-all`
-Versendet E-Mail mit ALLEN aktuellen Auktionen (für Entwicklung/Tests).
-
-```bash
-npm run test-all
-```
-
-**Was passiert:**
-- Crawlt die Website
-- Versendet E-Mail mit allen gefundenen Auktionen
-- Ignoriert die Duplikat-Erkennung
-
-**Verwendung:**
-- Für Entwicklung und Tests
-- Zum Testen des E-Mail-Layouts
-- Zum Überprüfen aller verfügbaren Angebote
-
----
-
-### `npm run test-duplicates`
-Demonstriert die Duplikat-Erkennung.
-
-```bash
-npm run test-duplicates
-```
-
-**Was passiert:**
-- Führt zwei Crawls nacheinander aus
-- Zeigt, dass beim zweiten Crawl keine E-Mail versendet wird
-- Demonstriert die "Nur neue Angebote"-Logik
-
-**Verwendung:**
-- Zum Verstehen der Duplikat-Logik
-- Zum Testen der Datenbank-Funktionalität
-- Vor dem Deployment
-
----
-
-## 🔧 Development Scripts
+- Führt `run-once.js` aus
+- Initialisiert Datenbank & SMTP und startet einen Crawl
+- Läuft einmal durch (kein persistenter Prozess)
+- Ideal für lokale Tests oder manuelle Läufe
 
 ### `npm run dev`
-Startet die Anwendung im Development-Modus mit Auto-Reload.
-
 ```bash
 npm run dev
 ```
-
-**Was passiert:**
-- Verwendet Nodemon für automatisches Neuladen
-- Zeigt ausführliche Console-Logs
-- Startet bei Code-Änderungen neu
-
-**Verwendung:**
-- Während der Entwicklung
-- Beim Testen von Code-Änderungen
-- Für lokales Debugging
+- Startet `run-once.js` mit Nodemon
+- Führt bei Dateiänderungen automatisch einen weiteren Crawl aus
+- Hilfreich beim Entwickeln / Debuggen
 
 ---
 
-## 🚀 Deployment Scripts
+## 🧪 Tests & Hilfen
 
-### `npm run deploy`
-Bereitet die Anwendung für Deployment vor.
-
+### `npm run test-email`
 ```bash
-npm run deploy
+npm run test-email
 ```
+- Sendet eine Test-E-Mail mit den `.env`-Einstellungen
+- Empfohlen nach Änderungen am SMTP-Setup
 
-**Was passiert:**
-- Installiert Production-Dependencies
-- Erstellt notwendige Verzeichnisse (data/, logs/)
-- Zeigt nächste Schritte an
+### `npm run test-all`
+```bash
+npm run test-all
+```
+- Crawlt alle konfigurierten Websites
+- Sendet eine E-Mail mit *allen* gefundenen Auktionen (unabhängig von Duplikaten)
+- Praktisch zum Überprüfen des HTML-Layouts
 
-**Verwendung:**
-- Vor dem ersten Deployment
-- Nach größeren Updates
-- Für Setup auf neuen Servern
+### `npm run test-duplicates`
+```bash
+npm run test-duplicates
+```
+- Führt zwei Crawls hintereinander aus
+- Zeigt in der Konsole, dass beim zweiten Lauf keine neuen Auktionen erkannt werden
+- Dient zum Verständnis der Duplikat-Logik
 
 ---
 
 ## 💡 Tipps
 
-### Logs in Echtzeit anzeigen
+- Logs lokal ansehen: `tail -f logs/combined.log`
+- Datenbank zurücksetzen: `rm data/foreclosures.db`
+- Docker-Workflow siehe `DOCKER-SETUP.md`
 
-**Mit PM2:**
-```bash
-pm2 logs foreclosure-notifier
-```
-
-**Ohne PM2:**
-```bash
-tail -f logs/combined.log
-```
-
-### Manuellen Crawl auslösen
-
-```bash
-node -e "const app = require('./src/index.js'); const notifier = new app(); notifier.initialize().then(() => notifier.runOnce());"
-```
-
-### Datenbank zurücksetzen
-
-```bash
-rm data/foreclosures.db
-npm start
-```
-
----
-
-## 🔄 Workflow-Beispiele
-
-### Initiales Setup
-```bash
-npm install
-cp env.example .env
-# .env bearbeiten
-npm run test-email
-npm start
-```
-
-### Deployment auf Synology
-```bash
-npm run deploy
-cp env.example .env
-# .env bearbeiten
-npm run test-email
-pm2 start src/index.js --name foreclosure-notifier
-pm2 save
-```
-
-### Nach Code-Änderungen
-```bash
-npm run dev
-# Testen...
-pm2 restart foreclosure-notifier
-```
-
----
-
-**Für weitere Details siehe [README.md](README.md) und [DEPLOYMENT.md](DEPLOYMENT.md)**
+Viele langfristige Aufgaben (Deployment, Scheduling) laufen inzwischen über Docker und Cron auf der Synology – npm-Skripte werden hauptsächlich für lokale Tests benötigt.
 

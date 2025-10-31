@@ -1,202 +1,133 @@
-# ⏰ Cron-Job Einrichtung auf Synology
+# ⏰ Cron-Job Einrichtung auf Synology (Docker)
 
-Diese Anleitung zeigt dir, wie du den Foreclosure Notifier als Cron-Job einrichtest.
+Die Anwendung läuft als Docker-Container. Cron/Task Scheduler startet das Image einmal täglich – schnell, ressourcenschonend und wartungsarm.
 
-## 💡 Warum Cron statt PM2?
+---
 
-**Vorteile:**
-- 💰 **Minimaler Ressourcenverbrauch** - läuft nur 1-2 Minuten pro Tag
-- ⚡ **Effizient** - kein permanenter Prozess
-- 🔋 **Energiesparend** - perfekt für tägliche Tasks
-- 🎯 **Einfacher** - keine zusätzlichen Tools nötig
+## 💡 Warum Cron + Docker?
 
-**Vergleich:**
-- **PM2**: ~30-50 MB RAM permanent, läuft 24/7
-- **Cron**: ~0 MB RAM (außer während der ~2 Minuten Laufzeit)
+- Läuft nur ein paar Minuten pro Tag
+- Kein dauerhafter Node-Prozess notwendig
+- Docker bringt alle Puppeteer-Abhängigkeiten mit
+- Logs & Datenbank bleiben über Volumes persistent
 
-## 🚀 Einrichtung
+---
 
-### Option 1: Via DSM Task Scheduler (GUI - Empfohlen)
+## 🚀 Option A: DSM Aufgabenplanung (GUI)
 
-1. **DSM öffnen** → **Systemsteuerung** → **Aufgabenplanung**
-
+1. DSM → **Systemsteuerung** → **Aufgabenplanung**
 2. **Erstellen** → **Geplante Aufgabe** → **Benutzerdefiniertes Script**
-
-3. **Allgemein-Tab:**
-   - **Aufgabenname**: `Foreclosure Notifier`
-   - **Benutzer**: `root` (oder dein User)
-   - **Aktiviert**: ✅
-
-4. **Zeitplan-Tab:**
-   - **Datum**: Täglich
-   - **Erste Ausführung**: 08:00 (oder gewünschte Zeit)
-   - **Häufigkeit**: Täglich
-   - **Letztes Ausführungsdatum**: Leer lassen
-
-5. **Aufgabeneinstellungen-Tab:**
+3. **Allgemein**
+   - Aufgabenname: `Foreclosure Notifier`
+   - Benutzer: `root`
+   - Aktiviert: ✅
+4. **Zeitplan**
+   - Täglich um 08:00 Uhr (oder Wunschzeit)
+5. **Aufgabeneinstellungen**
    ```bash
-   # Script eingeben:
-   /usr/local/bin/node /volume1/Galway/GIT/foreclosure-notifier/run-once.js
+   docker run --rm \
+     -v "/volume1/Galway/Docker/Forclosure Notifier/data:/app/data" \
+     -v "/volume1/Galway/Docker/Forclosure Notifier/logs:/app/logs" \
+     --env-file "/volume1/Galway/Docker/Forclosure Notifier/.env" \
+     foreclosure-notifier
    ```
+6. Speichern und per Rechtsklick → **Ausführen** testen.
 
-6. **Speichern**
-
-7. **Testen** (Rechtsklick auf Aufgabe → Ausführen)
-
----
-
-### Option 2: Via SSH und Crontab (Manuell)
-
-```bash
-# SSH zur Synology
-ssh christoph@192.168.178.61
-
-# Crontab bearbeiten
-crontab -e
-
-# Folgende Zeile hinzufügen (täglich um 8:00 Uhr):
-0 8 * * * /usr/local/bin/node /volume1/Galway/GIT/foreclosure-notifier/run-once.js >> /volume1/Galway/GIT/foreclosure-notifier/logs/cron.log 2>&1
-
-# Speichern und beenden (in vi: ESC, :wq, Enter)
-
-# Crontab anzeigen zur Verifizierung
-crontab -l
-```
+Tipp: Bei Pfaden mit Leerzeichen immer Anführungszeichen setzen.
 
 ---
 
-## 🧪 Manueller Test
-
-Vor der Cron-Einrichtung, teste das Script manuell:
+## 🚀 Option B: Crontab per SSH
 
 ```bash
-# SSH zur Synology
-ssh christoph@192.168.178.61
+ssh christoph@<SYNOLOGY-IP>
 
-# Zum Projekt
-cd /volume1/Galway/GIT/foreclosure-notifier
+# Root-Crontab bearbeiten
+sudo crontab -e
 
-# Script ausführen
-/usr/local/bin/node run-once.js
+# Beispiel: täglich um 08:00 Uhr
+0 8 * * * docker run --rm \
+  -v "/volume1/Galway/Docker/Forclosure Notifier/data:/app/data" \
+  -v "/volume1/Galway/Docker/Forclosure Notifier/logs:/app/logs" \
+  --env-file "/volume1/Galway/Docker/Forclosure Notifier/.env" \
+  foreclosure-notifier >> /volume1/Galway/Docker/Forclosure Notifier/logs/cron.log 2>&1
 
-# Oder via npm
-/usr/local/bin/npm start
+# Cron-Einträge prüfen
+sudo crontab -l
 ```
 
-**Erwartete Ausgabe:**
+Das optionale Redirect schreibt Output & Fehler nach `logs/cron.log`.
+
+---
+
+## 🧪 Vor dem Planen testen
+
+Führe den Container einmal manuell aus (siehe `DOCKER-SETUP.md`).
+
+Erwartete Log-Zeilen:
 ```
-[info]: ============================================================
 [info]: Starting Foreclosure Notifier - Single Run
-[info]: ============================================================
-[info]: Database initialized
-[info]: Email service initialized
-[info]: Crawling 1 website(s)
-[info]: Crawling: https://versteigerungspool.de/...
-[info]: Found 11 total auctions
-[info]: Detected 0 NEW auctions
-[info]: No new auctions - no email sent
-[info]: Database connection closed
-[info]: ============================================================
+[info]: Found X total auctions
+[info]: Detected Y NEW auctions
 [info]: Foreclosure Notifier - Run completed successfully
-[info]: ============================================================
 ```
 
 ---
 
-## 📊 Cron-Zeitplan Beispiele
+## ⏱️ Weitere Cron-Beispiele
 
 ```bash
-# Täglich um 8:00 Uhr
+# Täglich 08:00 Uhr
 0 8 * * *
 
-# Täglich um 8:00 und 20:00 Uhr
+# Täglich 08:00 & 20:00 Uhr
 0 8,20 * * *
 
 # Alle 6 Stunden
 0 */6 * * *
 
-# Nur Montags um 8:00 Uhr
+# Nur Montags 08:00 Uhr
 0 8 * * 1
 
-# Werktags um 8:00 Uhr (Mo-Fr)
+# Werktags 08:00 Uhr
 0 8 * * 1-5
 ```
 
-## 📝 Logs überprüfen
+Behalte Ressourcen im Blick – häufiger als 1–2× pro Tag ist selten nötig.
+
+---
+
+## 📁 Logs prüfen
 
 ```bash
-# Anwendungs-Logs
-tail -f /volume1/Galway/GIT/foreclosure-notifier/logs/combined.log
+# Container-Logs
+tail -f "/volume1/Galway/Docker/Forclosure Notifier/logs/combined.log"
+tail -f "/volume1/Galway/Docker/Forclosure Notifier/logs/error.log"
 
-# Nur Fehler
-tail -f /volume1/Galway/GIT/foreclosure-notifier/logs/error.log
-
-# Cron-Logs (falls mit >> in crontab umgeleitet)
-tail -f /volume1/Galway/GIT/foreclosure-notifier/logs/cron.log
+# Cron-Output (wenn umgeleitet)
+tail -f "/volume1/Galway/Docker/Forclosure Notifier/logs/cron.log"
 ```
+
+---
 
 ## 🔧 Troubleshooting
 
-### Cron-Job läuft nicht
-
-**Überprüfen:**
-```bash
-# Crontab anzeigen
-crontab -l
-
-# Cron-Service Status (als root)
-sudo synoservicectl --status crond
-
-# Logs prüfen
-cat /var/log/messages | grep CRON
-```
-
-### Node.js nicht gefunden
-
-**Problem:** `node: command not found`
-
-**Lösung:** Verwende vollständigen Pfad:
-```bash
-/usr/local/bin/node /volume1/Galway/GIT/foreclosure-notifier/run-once.js
-```
-
-### Script läuft, aber keine E-Mail
-
-**Überprüfen:**
-```bash
-# Logs prüfen
-tail -50 /volume1/Galway/GIT/foreclosure-notifier/logs/combined.log
-
-# Manuell testen
-/usr/local/bin/node /volume1/Galway/GIT/foreclosure-notifier/run-once.js
-```
+- **Cron läuft nicht?** → `sudo synoservicectl --status crond`
+- **Docker nicht gefunden?** → Pfad prüfen (`which docker`), evtl. `PATH` ergänzen
+- **Kein E-Mail-Versand?** → Logs kontrollieren, `test-email.js` ausführen
+- **`Target closed` Fehler?** → Aktuelles Image verwenden, Container erneut starten
 
 ---
 
-## ✅ Vorteile dieser Lösung
+## ✅ Checkliste
 
-- ✅ **Ressourcenschonend** - Script läuft nur ~2 Minuten pro Tag
-- ✅ **Einfach** - Kein PM2 oder andere Tools nötig
-- ✅ **Zuverlässig** - Synology Cron ist sehr stabil
-- ✅ **Transparent** - Alle Logs in log-Dateien
-- ✅ **Flexibel** - Zeitplan einfach anpassbar
+- [ ] Docker-Testlauf manuell durchgeführt
+- [ ] Cron/Task Scheduler eingerichtet
+- [ ] Aufgabe einmal manuell gestartet
+- [ ] Erfolgreich E-Mail erhalten
+- [ ] Logs nach dem ersten automatischen Lauf geprüft
 
----
-
-## 🎯 Deployment-Checkliste (mit Cron)
-
-- [ ] Dateien auf Synology kopiert (`npm run deploy`)
-- [ ] Dependencies installiert (`npm install --production`)
-- [ ] `.env` konfiguriert
-- [ ] Script manuell getestet (`node run-once.js`)
-- [ ] E-Mail empfangen
-- [ ] Cron-Job in DSM Task Scheduler erstellt
-- [ ] Cron-Job einmal manuell ausgeführt
-- [ ] Logs überprüft
-
----
-
-**Das war's! Viel einfacher und effizienter als PM2! 🎉**
+Fertig! 🎉
 
 
 

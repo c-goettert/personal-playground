@@ -1,70 +1,68 @@
 # ⚡ Quickstart Guide
 
-Schnelleinstieg in 5 Minuten!
+Schneller Überblick für lokale Tests und den Docker-Workflow auf der Synology.
 
-## 🎯 Lokaler Test
+---
+
+## 🎯 Lokal ausprobieren
 
 ```bash
-# 1. Dependencies installieren
+# 1. Abhängigkeiten installieren
 npm install
 
-# 2. Konfiguration erstellen
+# 2. Konfiguration anlegen & befüllen
 cp env.example .env
+# .env öffnen und SMTP / Ziel-Website eintragen
 
-# 3. .env bearbeiten (mit deinen SMTP-Daten)
-# - SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
-# - NOTIFICATION_EMAIL
-
-# 4. E-Mail testen
+# 3. SMTP testen
 npm run test-email
 
-# 5. System starten
+# 4. Einmaligen Crawl ausführen
 npm start
-```
 
-## 🚀 Synology Deployment
-
-```bash
-# 1. SSH zur Synology
-ssh admin@[DEINE-IP]
-
-# 2. Projekt übertragen
-mkdir -p /volume1/docker/foreclosure-notifier
-cd /volume1/docker/foreclosure-notifier
-# Code hierher kopieren (via SCP oder Git)
-
-# 3. Setup
-npm install --production
-cp env.example .env
-nano .env  # Konfiguration anpassen
-
-# 4. Als Service starten
-npm install -g pm2
-pm2 start src/index.js --name foreclosure-notifier
-pm2 save
-pm2 startup
-```
-
-## ✅ Fertig!
-
-Das System läuft jetzt und wird dich täglich über neue Zwangsversteigerungen informieren.
-
-### Nützliche Befehle
-
-```bash
-# Status prüfen
-pm2 status
-
-# Logs anzeigen
-pm2 logs foreclosure-notifier
-
-# Neu starten
-pm2 restart foreclosure-notifier
+# Optionale Tests
+npm run test-all          # Mail mit allen Auktionen
+npm run test-duplicates   # Duplikat-Erkennung prüfen
 ```
 
 ---
 
-**Für Details siehe [README.md](README.md) und [DEPLOYMENT.md](DEPLOYMENT.md)**
+## 🐳 Docker-Workflow (Kurzfassung)
+
+```bash
+# 1. Image lokal bauen
+docker build -t foreclosure-notifier .
+
+# 2. Image exportieren
+docker save -o foreclosure-notifier-image.tar foreclosure-notifier
+
+# 3. Tar-Datei auf die Synology kopieren (z. B. Netzlaufwerk)
+
+# 4. Auf der Synology importieren
+ssh christoph@<SYNOLOGY-IP>
+cd "/volume1/.../Foreclosure Notifier"
+sudo docker load -i foreclosure-notifier-image.tar
+
+# 5. Testlauf (auf der Synology)
+sudo docker run --rm \
+  -v "/volume1/.../data:/app/data" \
+  -v "/volume1/.../logs:/app/logs" \
+  --env-file "/volume1/.../.env" \
+  foreclosure-notifier
+
+# 6. Cron-Job in DSM anlegen (Aufgabenplanung)
+# -> siehe CRON-SETUP.md
+```
+
+---
+
+## ✅ Weiterführend
+
+- Detailanleitungen in `DOCKER-SETUP.md` & `CRON-SETUP.md`
+- Logs prüfen: `logs/combined.log` & `logs/error.log`
+- Für Deployments einfach neues Image bauen, exportieren und auf der Synology ersetzen
+
+Viel Erfolg! 🎉
 
 
 

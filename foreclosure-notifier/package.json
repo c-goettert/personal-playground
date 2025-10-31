@@ -8,8 +8,7 @@
     "dev": "nodemon run-once.js",
     "test-email": "node test-email.js",
     "test-all": "node test-all-auctions.js",
-    "test-duplicates": "node test-new-auctions-only.js",
-    "deploy": "powershell -ExecutionPolicy Bypass -File ./deploy.ps1"
+    "test-duplicates": "node test-new-auctions-only.js"
   },
   "keywords": [
     "crawler",

@@ -70,4 +70,7 @@ Thumbs.db
 # PM2 files
 .pm2/
 
+# Docker image exports
+foreclosure-notifier-image.tar
+
 
