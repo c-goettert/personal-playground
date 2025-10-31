@@ -78,9 +78,9 @@ export default function Login({ onLogin }) {
             <div className="flex justify-center mb-6">
               <Logo className="h-16" />
             </div>
-            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary-100 mb-4">
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
               <svg
-                className="h-6 w-6 text-primary-600"
+                className="h-6 w-6 text-green-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
