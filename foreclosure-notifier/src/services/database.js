@@ -1100,6 +1100,57 @@ class Database {
         });
     }
 
+    /**
+     * Delete all auctions for a specific court (for debugging/testing purposes)
+     * @param {string} courtId - The court ID (e.g., 'mannheim')
+     * @param {boolean} activeOnly - If true, only delete active auctions. If false, delete all auctions.
+     * @returns {Promise<number>} Number of deleted auctions
+     */
+    async deleteAllAuctionsForCourt(courtId, activeOnly = false) {
+        return new Promise((resolve, reject) => {
+            let sql = 'DELETE FROM auctions WHERE court_id = ?';
+            const params = [courtId];
+
+            if (activeOnly) {
+                sql += ' AND active = 1';
+            }
+
+            this.db.run(sql, params, function(err) {
+                if (err) {
+                    reject(err);
+                } else {
+                    logger.info(`Deleted ${this.changes} auctions for court ${courtId}${activeOnly ? ' (active only)' : ''}`);
+                    resolve(this.changes);
+                }
+            });
+        });
+    }
+
+    /**
+     * Delete all auctions (for debugging/testing purposes)
+     * @param {boolean} activeOnly - If true, only delete active auctions. If false, delete all auctions.
+     * @returns {Promise<number>} Number of deleted auctions
+     */
+    async deleteAllAuctions(activeOnly = false) {
+        return new Promise((resolve, reject) => {
+            let sql = 'DELETE FROM auctions';
+            const params = [];
+
+            if (activeOnly) {
+                sql += ' WHERE active = 1';
+            }
+
+            this.db.run(sql, params, function(err) {
+                if (err) {
+                    reject(err);
+                } else {
+                    logger.info(`Deleted ${this.changes} auctions${activeOnly ? ' (active only)' : ''}`);
+                    resolve(this.changes);
+                }
+            });
+        });
+    }
+
     async reactivateAuction(auctionId) {
         return new Promise((resolve, reject) => {
             this.db.run(

@@ -18,7 +18,8 @@
     "import-postal-codes": "node scripts/import-postal-codes.js",
     "update-images": "node scripts/update-auction-images.js",
     "crawl": "node scripts/crawl-and-update.js",
-    "send-newsletters": "node scripts/send-newsletters.js"
+    "send-newsletters": "node scripts/send-newsletters.js",
+    "debug-refresh": "node scripts/debug-refresh-crawl.js"
   },
   "keywords": [
     "crawler",

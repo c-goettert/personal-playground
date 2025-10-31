@@ -139,6 +139,25 @@ class BaseCrawler {
      * @returns {string} Unique ID
      */
     generateAuctionId(auction, sourceUrl) {
+        // Priority: Use link if available (most unique identifier)
+        if (auction.link) {
+            // Extract unique ID from link pattern: .../property-name.123456
+            // Use the numeric ID (e.g., 1086503) as the primary identifier
+            const linkMatch = auction.link.match(/\.(\d+)$/);
+            if (linkMatch) {
+                // Use the numeric ID + property name for uniqueness
+                const numericId = linkMatch[1];
+                const propertyMatch = auction.link.match(/\/([^\/]+)\.\d+$/);
+                const propertyName = propertyMatch ? propertyMatch[1] : '';
+                // Combine numeric ID and property name for unique hash
+                const uniqueData = `${numericId}-${propertyName}`;
+                return Buffer.from(uniqueData).toString('base64').substring(0, 32);
+            }
+            // Fallback: Use full link hash if pattern doesn't match
+            return Buffer.from(auction.link).toString('base64').substring(0, 32);
+        }
+        
+        // Fallback: Combine sourceUrl with title, address, price, date
         const data = `${sourceUrl}-${auction.title || ''}-${auction.address || ''}-${auction.price || ''}-${auction.date || ''}`;
         return Buffer.from(data).toString('base64').substring(0, 32);
     }

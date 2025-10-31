@@ -81,7 +81,10 @@ class MannheimCrawler extends BaseCrawler {
             const rawAuctions = await page.evaluate(() => {
                 const results = [];
                 
-                // Look for card elements that contain auction data
+                // Multiple strategies to find auction cards
+                let cards = [];
+                
+                // Strategy 1: Look for specific CSS selectors
                 const cardSelectors = [
                     '.card',
                     'div[class*="card"]',
@@ -90,29 +93,55 @@ class MannheimCrawler extends BaseCrawler {
                     'article'
                 ];
                 
-                let cards = [];
                 for (const selector of cardSelectors) {
                     const elements = document.querySelectorAll(selector);
                     if (elements.length > 0) {
                         cards = Array.from(elements);
-                        console.log(`Found ${cards.length} cards with selector: ${selector}`);
+                        console.log(`Strategy 1: Found ${cards.length} cards with selector: ${selector}`);
                         break;
+                    }
+                }
+                
+                // Strategy 2: If no cards found, look for divs containing "ZVG" and "Versteigerungstermin"
+                if (cards.length === 0) {
+                    const allDivs = document.querySelectorAll('div');
+                    cards = Array.from(allDivs).filter(div => {
+                        const text = div.textContent || '';
+                        return text.includes('ZVG') && 
+                               text.includes('Versteigerungstermin') &&
+                               text.includes('Verkehrswert');
+                    });
+                    console.log(`Strategy 2: Found ${cards.length} divs containing ZVG data`);
+                }
+                
+                // Strategy 3: Look for main content area and find children with ZVG
+                if (cards.length === 0) {
+                    const mainContent = document.querySelector('main') || document.querySelector('body');
+                    if (mainContent) {
+                        const children = Array.from(mainContent.children);
+                        cards = children.filter(child => {
+                            const text = child.textContent || '';
+                            return text.includes('ZVG') && 
+                                   text.includes('Versteigerungstermin') &&
+                                   text.includes('Verkehrswert');
+                        });
+                        console.log(`Strategy 3: Found ${cards.length} main content children with ZVG data`);
                     }
                 }
                 
                 // Filter cards that contain auction data (ZVG entries)
                 const auctionCards = cards.filter(card => {
-                    const text = card.textContent;
+                    const text = card.textContent || '';
                     return text.includes('ZVG') && 
                            text.includes('Versteigerungstermin') &&
                            text.includes('Verkehrswert');
                 });
                 
-                console.log(`Found ${auctionCards.length} auction cards`);
+                console.log(`Total auction cards found: ${auctionCards.length}`);
                 
                 // Process each auction card
-                auctionCards.forEach((card) => {
-                    const cardText = card.textContent;
+                auctionCards.forEach((card, index) => {
+                    const cardText = card.textContent || '';
                     
                     const auction = {
                         title: null,
@@ -128,6 +157,10 @@ class MannheimCrawler extends BaseCrawler {
                         crawledAt: new Date().toISOString(),
                         details: {}
                     };
+                    
+                    // Get all links in the card BEFORE processing images
+                    // This is needed for fallback link extraction
+                    const allLinks = Array.from(card.querySelectorAll('a'));
                     
                     // Extract image and link from the card
                     // Structure on versteigerungspool.de: <div class="ZVG"><a><img></a></div>
@@ -211,7 +244,18 @@ class MannheimCrawler extends BaseCrawler {
                         }
                     }
                     
-                    // Extract title and link from the card (if not already extracted from image link)
+                    // Extract title first (needed for link matching)
+                    const h3Title = card.querySelector('h3');
+                    if (h3Title && !auction.title) {
+                        auction.title = h3Title.textContent.trim();
+                    } else if (!auction.title) {
+                        const titleMatch = cardText.match(/ZVG\s+(.+?)(?=\s+Zwangsversteigerung)/);
+                        if (titleMatch) {
+                            auction.title = titleMatch[1].trim();
+                        }
+                    }
+                    
+                    // Extract link from the card (if not already extracted from image link)
                     if (!auction.link) {
                         let titleLink = null;
                         
@@ -219,56 +263,78 @@ class MannheimCrawler extends BaseCrawler {
                         const h3Link = card.querySelector('h3 a');
                         if (h3Link && h3Link.href && h3Link.href !== '#' && !h3Link.href.includes('javascript:')) {
                             titleLink = h3Link;
+                            console.log(`Card ${index}: Found link via h3 (Priority 1)`);
                         }
                         
                         // Priority 2: If no h3 link, try to find any link that matches the title
-                        if (!titleLink) {
-                            const h3Title = card.querySelector('h3');
-                            if (h3Title) {
-                                const titleText = h3Title.textContent.trim();
-                                // Look for a link with similar text
-                                for (const link of allLinks) {
-                                    const linkText = link.textContent.trim();
-                                    const hasImage = link.querySelector('img');
-                                    // Skip image links, empty links, or "merken" links
-                                    if (!hasImage &&
-                                        linkText.length > 5 &&
-                                        (linkText === titleText || linkText.includes(titleText.substring(0, 10))) &&
-                                        link.href && 
-                                        link.href !== '#' &&
-                                        !link.href.includes('javascript:')) {
-                                        titleLink = link;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                        
-                        // Priority 3: Find any meaningful link that's not an image link
-                        if (!titleLink) {
+                        if (!titleLink && auction.title) {
+                            const titleText = auction.title.trim();
                             for (const link of allLinks) {
                                 const linkText = link.textContent.trim();
                                 const hasImage = link.querySelector('img');
-                                // Skip empty links, very short links, or "merken" links, or image links
+                                // Skip image links, empty links, or "merken" links
                                 if (!hasImage &&
-                                    linkText.length > 10 && 
-                                    !linkText.includes('merken') && 
-                                    !linkText.includes('Infos') &&
-                                    !linkText.includes('Zurück') &&
-                                    !linkText.includes('Weiter') &&
+                                    linkText.length > 5 &&
+                                    (linkText === titleText || linkText.includes(titleText.substring(0, 10))) &&
                                     link.href && 
                                     link.href !== '#' &&
                                     !link.href.includes('javascript:')) {
                                     titleLink = link;
+                                    console.log(`Card ${index}: Found link via title match (Priority 2)`);
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        // Priority 3: Find any meaningful link that's not an image link or action link
+                        if (!titleLink) {
+                            for (const link of allLinks) {
+                                const linkText = link.textContent.trim();
+                                const hasImage = link.querySelector('img');
+                                const href = link.href || link.getAttribute('href') || '';
+                                
+                                // Skip image links, empty links, very short links, or action links
+                                if (!hasImage &&
+                                    linkText.length > 10 && 
+                                    !linkText.toLowerCase().includes('merken') && 
+                                    !linkText.toLowerCase().includes('infos') &&
+                                    !linkText.toLowerCase().includes('zurück') &&
+                                    !linkText.toLowerCase().includes('weiter') &&
+                                    !linkText.toLowerCase().includes('anmelden') &&
+                                    href && 
+                                    href !== '#' &&
+                                    !href.includes('javascript:') &&
+                                    !href.includes('#') &&
+                                    (href.includes('/zwangsversteigerungen/') || href.includes('/immobilien/'))) {
+                                    titleLink = link;
+                                    console.log(`Card ${index}: Found link via meaningful link search (Priority 3): ${href}`);
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        // Priority 4: Last resort - find ANY link that looks like a property link
+                        if (!titleLink) {
+                            for (const link of allLinks) {
+                                const href = link.href || link.getAttribute('href') || '';
+                                const hasImage = link.querySelector('img');
+                                
+                                // Look for links that seem to be property/auction links
+                                if (!hasImage &&
+                                    href &&
+                                    href !== '#' &&
+                                    !href.includes('javascript:') &&
+                                    (href.includes('/zwangsversteigerungen/') || 
+                                     href.includes('/immobilien/') ||
+                                     href.match(/\/\d+$/))) { // Ends with number (ID)
+                                    titleLink = link;
+                                    console.log(`Card ${index}: Found link via property link pattern (Priority 4): ${href}`);
                                     break;
                                 }
                             }
                         }
                         
                         if (titleLink) {
-                            if (!auction.title) {
-                                auction.title = titleLink.textContent.trim();
-                            }
                             // Make sure the link is absolute
                             const href = titleLink.href || titleLink.getAttribute('href');
                             if (href && href.startsWith('http')) {
@@ -277,29 +343,10 @@ class MannheimCrawler extends BaseCrawler {
                                 auction.link = window.location.origin + href;
                             }
                         } else {
-                            // Fallback: extract title from h3 or text
-                            const h3Title = card.querySelector('h3');
-                            if (h3Title && !auction.title) {
-                                auction.title = h3Title.textContent.trim();
-                            } else if (!auction.title) {
-                                const titleMatch = cardText.match(/ZVG\s+(.+?)(?=\s+Zwangsversteigerung)/);
-                                if (titleMatch) {
-                                    auction.title = titleMatch[1].trim();
-                                }
-                            }
+                            console.warn(`Card ${index}: WARNING - No link found for auction: ${auction.title || 'Unknown'}`);
                         }
                     } else {
-                        // Link already extracted from image link, extract title from h3
-                        const h3Title = card.querySelector('h3');
-                        if (h3Title && !auction.title) {
-                            auction.title = h3Title.textContent.trim();
-                        } else if (!auction.title) {
-                            // Fallback: extract from text
-                            const titleMatch = cardText.match(/ZVG\s+(.+?)(?=\s+Zwangsversteigerung)/);
-                            if (titleMatch) {
-                                auction.title = titleMatch[1].trim();
-                            }
-                        }
+                        console.log(`Card ${index}: Link already extracted from image`);
                     }
                     
                     // Extract Aktenzeichen
@@ -337,16 +384,53 @@ class MannheimCrawler extends BaseCrawler {
                         auction.amtsgericht = courtMatch[1].trim();
                     }
                     
-                    // Only add if we have meaningful data and auction is not cancelled
-                    if (!auction.cancelled && auction.title && (auction.address || auction.price || auction.date)) {
-                        results.push(auction);
+                    // Validate auction before adding
+                    if (auction.cancelled) {
+                        console.log(`Card ${index}: Skipping cancelled auction: ${auction.title || 'Unknown'}`);
+                        return;
                     }
+                    
+                    if (!auction.title) {
+                        console.warn(`Card ${index}: WARNING - Auction missing title, skipping`);
+                        return;
+                    }
+                    
+                    if (!auction.link) {
+                        console.warn(`Card ${index}: WARNING - Auction missing link: ${auction.title}`);
+                        // Still add it, but log the warning
+                    }
+                    
+                    if (!auction.address && !auction.price && !auction.date) {
+                        console.warn(`Card ${index}: WARNING - Auction missing all key data (address/price/date): ${auction.title}`);
+                        return;
+                    }
+                    
+                    results.push(auction);
+                    console.log(`Card ${index}: Added auction: ${auction.title} | Link: ${auction.link ? 'YES' : 'NO'}`);
                 });
+                
+                console.log(`Total valid auctions extracted: ${results.length}`);
+                const auctionsWithoutLinks = results.filter(a => !a.link);
+                if (auctionsWithoutLinks.length > 0) {
+                    console.warn(`WARNING: ${auctionsWithoutLinks.length} auctions without links:`);
+                    auctionsWithoutLinks.forEach(a => {
+                        console.warn(`  - ${a.title}`);
+                    });
+                }
                 
                 return results;
             });
 
             logger.info(`Found ${rawAuctions.length} potential auctions on versteigerungspool.de`);
+            
+            // Log auctions without links before normalization
+            const auctionsWithoutLinks = rawAuctions.filter(a => !a.link);
+            if (auctionsWithoutLinks.length > 0) {
+                logger.warn(`WARNING: ${auctionsWithoutLinks.length} auctions without links before normalization:`);
+                auctionsWithoutLinks.forEach(a => {
+                    logger.warn(`  - ${a.title || 'Unknown'} (Address: ${a.address || 'N/A'})`);
+                });
+            }
             
             // Normalize all auctions
             const normalizedAuctions = rawAuctions
@@ -354,6 +438,15 @@ class MannheimCrawler extends BaseCrawler {
                 .filter(auction => this.isValidAuction(auction));
 
             logger.info(`Valid auctions after normalization: ${normalizedAuctions.length}`);
+            
+            // Log final statistics
+            const finalAuctionsWithoutLinks = normalizedAuctions.filter(a => !a.link);
+            if (finalAuctionsWithoutLinks.length > 0) {
+                logger.warn(`WARNING: ${finalAuctionsWithoutLinks.length} normalized auctions still without links:`);
+                finalAuctionsWithoutLinks.forEach(a => {
+                    logger.warn(`  - ${a.title || 'Unknown'} (ID: ${a.id})`);
+                });
+            }
             
             return normalizedAuctions;
 
