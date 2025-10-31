@@ -57,6 +57,34 @@ class EmailService {
         }
     }
 
+    async sendPersonalizedNewsletter(userEmail, auctions) {
+        if (!auctions || auctions.length === 0) {
+            logger.warn(`No auctions to send to ${userEmail}`);
+            return;
+        }
+
+        try {
+            const subject = `Neue Zwangsversteigerungen für Sie (${auctions.length})`;
+            const htmlContent = this.generateEmailHTML(auctions);
+            const textContent = this.generateEmailText(auctions);
+
+            const mailOptions = {
+                from: process.env.SMTP_USER,
+                to: userEmail,
+                subject: subject,
+                text: textContent,
+                html: htmlContent
+            };
+
+            const info = await this.transporter.sendMail(mailOptions);
+            logger.info(`Personalized newsletter sent to ${userEmail}: ${info.messageId}`);
+            
+        } catch (error) {
+            logger.error(`Failed to send personalized newsletter to ${userEmail}:`, error);
+            throw error;
+        }
+    }
+
     generateEmailHTML(auctions) {
         const currentDate = new Date().toLocaleDateString('de-DE');
         
@@ -136,6 +164,92 @@ class EmailService {
         text += `\nDiese E-Mail wurde automatisch generiert.`;
 
         return text;
+    }
+
+    async sendMagicLink(email, verifyUrl, isRegistration = false) {
+        try {
+            const subject = isRegistration 
+                ? 'Registrierung - Zwangsversteigerungs Newsletter'
+                : 'Anmeldelink - Zwangsversteigerungs Newsletter';
+            
+            const htmlContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+                        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                        .header { background-color: #2c3e50; color: white; padding: 20px; text-align: center; }
+                        .content { padding: 20px; background-color: #f9f9f9; }
+                        .button { display: inline-block; background-color: #3498db; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+                        .footer { text-align: center; padding: 20px; color: #666; font-size: 0.9em; }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <div class="header">
+                            <h1>${isRegistration ? 'Willkommen!' : 'Anmeldelink'}</h1>
+                        </div>
+                        <div class="content">
+                            <p>Hallo,</p>
+                            <p>${isRegistration 
+                                ? 'vielen Dank für Ihre Registrierung beim Zwangsversteigerungs Newsletter!'
+                                : 'Sie haben einen Anmeldelink angefordert.'}</p>
+                            <p>Klicken Sie auf den folgenden Button, um ${isRegistration ? 'Ihr Konto zu aktivieren' : 'sich anzumelden'}:</p>
+                            <p style="text-align: center;">
+                                <a href="${verifyUrl}" class="button" style="background-color: #3498db; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px;">
+                                    ${isRegistration ? 'Konto aktivieren' : 'Anmelden'}
+                                </a>
+                            </p>
+                            <p>Oder kopieren Sie diesen Link in Ihren Browser:</p>
+                            <p style="word-break: break-all; color: #666;">${verifyUrl}</p>
+                            <p><strong>Wichtig:</strong> Dieser Link ist 24 Stunden gültig.</p>
+                            <p>Falls Sie diesen Link nicht angefordert haben, können Sie diese E-Mail ignorieren.</p>
+                        </div>
+                        <div class="footer">
+                            <p>Zwangsversteigerungs Newsletter</p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `;
+
+            const textContent = `
+${isRegistration ? 'Willkommen!' : 'Anmeldelink'}
+
+Hallo,
+
+${isRegistration 
+    ? 'vielen Dank für Ihre Registrierung beim Zwangsversteigerungs Newsletter!'
+    : 'Sie haben einen Anmeldelink angefordert.'}
+
+Klicken Sie auf den folgenden Link, um ${isRegistration ? 'Ihr Konto zu aktivieren' : 'sich anzumelden'}:
+
+${verifyUrl}
+
+Wichtig: Dieser Link ist 24 Stunden gültig.
+
+Falls Sie diesen Link nicht angefordert haben, können Sie diese E-Mail ignorieren.
+
+Zwangsversteigerungs Newsletter
+            `;
+
+            const mailOptions = {
+                from: process.env.SMTP_USER,
+                to: email,
+                subject: subject,
+                text: textContent,
+                html: htmlContent
+            };
+
+            const info = await this.transporter.sendMail(mailOptions);
+            logger.info(`Magic link email sent to ${email}: ${info.messageId}`);
+            return info;
+        } catch (error) {
+            logger.error('Failed to send magic link email:', error);
+            throw error;
+        }
     }
 
     async testEmail() {

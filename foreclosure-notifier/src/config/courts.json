@@ -1,0 +1,19 @@
+{
+  "courts": [
+    {
+      "id": "mannheim",
+      "name": "Amtsgericht Mannheim",
+      "url": "https://versteigerungspool.de/amtsgerichte/mannheim.2739/zwangsversteigerungen",
+      "crawlerModule": "mannheim",
+      "active": true,
+      "postalCodeRanges": [
+        {
+          "start": "68000",
+          "end": "68309",
+          "region": "Mannheim"
+        }
+      ]
+    }
+  ]
+}
+
