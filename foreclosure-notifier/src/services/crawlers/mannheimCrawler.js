@@ -40,6 +40,42 @@ class MannheimCrawler extends BaseCrawler {
 
             // Wait for content to load
             await page.waitForTimeout(3000);
+            
+            // Wait for images to load (lazy loading)
+            // Scroll through the page to trigger lazy loading
+            await page.evaluate(async () => {
+                const scrollHeight = document.body.scrollHeight;
+                const viewportHeight = window.innerHeight;
+                let currentPosition = 0;
+                
+                // Scroll in increments to trigger lazy loading
+                while (currentPosition < scrollHeight) {
+                    window.scrollTo(0, currentPosition);
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    currentPosition += viewportHeight;
+                }
+                
+                // Scroll back to top
+                window.scrollTo(0, 0);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            });
+            
+            // Additional wait to ensure all images are loaded
+            await page.waitForTimeout(2000);
+            
+            // Wait for all images to load
+            await page.evaluate(() => {
+                return Promise.all(
+                    Array.from(document.querySelectorAll('img')).map(img => {
+                        if (img.complete) return Promise.resolve();
+                        return new Promise((resolve, reject) => {
+                            img.addEventListener('load', resolve);
+                            img.addEventListener('error', resolve); // Don't fail on broken images
+                            setTimeout(resolve, 3000); // Timeout after 3 seconds
+                        });
+                    })
+                );
+            });
 
             // Extract auction data from page
             const rawAuctions = await page.evaluate(() => {
@@ -93,54 +129,175 @@ class MannheimCrawler extends BaseCrawler {
                         details: {}
                     };
                     
-                    // Extract title and link from the card
-                    const allLinks = card.querySelectorAll('a');
-                    let titleLink = null;
+                    // Extract image and link from the card
+                    // Structure on versteigerungspool.de: <div class="ZVG"><a><img></a></div>
+                    // The image is always clickable and links to the offer page
+                    let cardImage = null;
+                    let imageLinkElement = null;
                     
-                    // Find the main title link (usually the first meaningful link)
-                    for (const link of allLinks) {
-                        const linkText = link.textContent.trim();
-                        // Skip empty links or very short links
-                        if (linkText.length > 10 && !linkText.includes('merken') && !linkText.includes('Infos')) {
-                            titleLink = link;
-                            break;
+                    // First, find all images in the card
+                    // The structure is: <div class="ZVG"><a href="..."><img></a></div>
+                    const allImages = card.querySelectorAll('img');
+                    for (const img of allImages) {
+                        // Check for src, data-src, or data-lazy-src
+                        // Also check if image is actually loaded (naturalWidth > 0)
+                        let imgSrc = img.src || img.getAttribute('data-src') || img.getAttribute('data-lazy-src');
+                        
+                        // If image has naturalWidth, it's loaded and we can use src
+                        if (img.naturalWidth > 0 && img.src) {
+                            imgSrc = img.src;
+                        }
+                        
+                        if (imgSrc && imgSrc.length > 20 && !imgSrc.includes('.svg')) {
+                            // Skip logo/icon images - check in src and also in parent structure
+                            const imgAlt = (img.alt || '').toLowerCase();
+                            if (imgSrc.includes('logo') || 
+                                imgSrc.includes('icon') || 
+                                imgAlt.includes('logo') ||
+                                img.parentElement?.classList?.contains('logo')) {
+                                continue;
+                            }
+                            
+                            cardImage = img;
+                            
+                            // Find the parent <a> tag that contains this image
+                            // This is the link that leads to the offer page
+                            let parent = img.parentElement;
+                            while (parent && parent.tagName !== 'A' && parent !== card) {
+                                parent = parent.parentElement;
+                            }
+                            
+                            if (parent && parent.tagName === 'A') {
+                                imageLinkElement = parent;
+                                // Extract link from the <a> tag containing the image
+                                // This is the main link to the offer page
+                                const href = parent.href || parent.getAttribute('href');
+                                if (href && href !== '#' && !href.includes('javascript:')) {
+                                    if (href.startsWith('http')) {
+                                        auction.link = href;
+                                    } else {
+                                        auction.link = window.location.origin + href;
+                                    }
+                                }
+                            }
+                            
+                            // Extract image URL (make sure it's a valid image URL)
+                            if (!imgSrc.includes('.svg') && 
+                                !imgSrc.includes('cancelled') && 
+                                !imgSrc.includes('placeholder') &&
+                                !imgSrc.includes('logo') &&
+                                !imgSrc.includes('icon') &&
+                                !imgSrc.startsWith('data:') &&
+                                (imgSrc.startsWith('http') || imgSrc.startsWith('/'))) {
+                                // Make sure image URL is absolute
+                                if (imgSrc.startsWith('/')) {
+                                    auction.image = window.location.origin + imgSrc;
+                                } else {
+                                    auction.image = imgSrc;
+                                }
+                            }
+                            
+                            break; // Found the main image, stop searching
                         }
                     }
                     
-                    if (titleLink) {
-                        auction.title = titleLink.textContent.trim();
-                        // Make sure the link is absolute
-                        if (titleLink.href.startsWith('http')) {
-                            auction.link = titleLink.href;
-                        } else {
-                            auction.link = window.location.origin + titleLink.href;
-                        }
-                    } else {
-                        // Fallback: extract from text
-                        const titleMatch = cardText.match(/ZVG\s+(.+?)(?=\s+Zwangsversteigerung)/);
-                        if (titleMatch) {
-                            auction.title = titleMatch[1].trim();
-                        }
-                    }
-                    
-                    // Extract image from the same card
-                    const cardImage = card.querySelector('img.card-img-top, img[class*="card-img"]');
-                    if (cardImage && cardImage.src) {
-                        // Check if this is a cancelled auction (Terminaufhebung)
+                    // Check if this is a cancelled auction (Terminaufhebung)
+                    if (cardImage) {
                         const imgAlt = cardImage.alt || '';
                         if (imgAlt.toLowerCase().includes('termin aufgehoben') || 
                             imgAlt.toLowerCase().includes('terminaufhebung')) {
                             // Mark this auction as cancelled - skip it
                             auction.cancelled = true;
+                        }
+                    }
+                    
+                    // Extract title and link from the card (if not already extracted from image link)
+                    if (!auction.link) {
+                        let titleLink = null;
+                        
+                        // Priority 1: Find the main title link (usually in h3)
+                        const h3Link = card.querySelector('h3 a');
+                        if (h3Link && h3Link.href && h3Link.href !== '#' && !h3Link.href.includes('javascript:')) {
+                            titleLink = h3Link;
+                        }
+                        
+                        // Priority 2: If no h3 link, try to find any link that matches the title
+                        if (!titleLink) {
+                            const h3Title = card.querySelector('h3');
+                            if (h3Title) {
+                                const titleText = h3Title.textContent.trim();
+                                // Look for a link with similar text
+                                for (const link of allLinks) {
+                                    const linkText = link.textContent.trim();
+                                    const hasImage = link.querySelector('img');
+                                    // Skip image links, empty links, or "merken" links
+                                    if (!hasImage &&
+                                        linkText.length > 5 &&
+                                        (linkText === titleText || linkText.includes(titleText.substring(0, 10))) &&
+                                        link.href && 
+                                        link.href !== '#' &&
+                                        !link.href.includes('javascript:')) {
+                                        titleLink = link;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Priority 3: Find any meaningful link that's not an image link
+                        if (!titleLink) {
+                            for (const link of allLinks) {
+                                const linkText = link.textContent.trim();
+                                const hasImage = link.querySelector('img');
+                                // Skip empty links, very short links, or "merken" links, or image links
+                                if (!hasImage &&
+                                    linkText.length > 10 && 
+                                    !linkText.includes('merken') && 
+                                    !linkText.includes('Infos') &&
+                                    !linkText.includes('Zurück') &&
+                                    !linkText.includes('Weiter') &&
+                                    link.href && 
+                                    link.href !== '#' &&
+                                    !link.href.includes('javascript:')) {
+                                    titleLink = link;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (titleLink) {
+                            if (!auction.title) {
+                                auction.title = titleLink.textContent.trim();
+                            }
+                            // Make sure the link is absolute
+                            const href = titleLink.href || titleLink.getAttribute('href');
+                            if (href && href.startsWith('http')) {
+                                auction.link = href;
+                            } else if (href) {
+                                auction.link = window.location.origin + href;
+                            }
                         } else {
-                            // Filter out SVG placeholders and icons
-                            const imgSrc = cardImage.src;
-                            if (!imgSrc.includes('.svg') && 
-                                !imgSrc.includes('cancelled') && 
-                                !imgSrc.includes('placeholder') &&
-                                !imgSrc.includes('logo') &&
-                                !imgSrc.includes('icon')) {
-                                auction.image = imgSrc;
+                            // Fallback: extract title from h3 or text
+                            const h3Title = card.querySelector('h3');
+                            if (h3Title && !auction.title) {
+                                auction.title = h3Title.textContent.trim();
+                            } else if (!auction.title) {
+                                const titleMatch = cardText.match(/ZVG\s+(.+?)(?=\s+Zwangsversteigerung)/);
+                                if (titleMatch) {
+                                    auction.title = titleMatch[1].trim();
+                                }
+                            }
+                        }
+                    } else {
+                        // Link already extracted from image link, extract title from h3
+                        const h3Title = card.querySelector('h3');
+                        if (h3Title && !auction.title) {
+                            auction.title = h3Title.textContent.trim();
+                        } else if (!auction.title) {
+                            // Fallback: extract from text
+                            const titleMatch = cardText.match(/ZVG\s+(.+?)(?=\s+Zwangsversteigerung)/);
+                            if (titleMatch) {
+                                auction.title = titleMatch[1].trim();
                             }
                         }
                     }

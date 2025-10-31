@@ -35,9 +35,9 @@ router.get('/', requireAuthApi, async (req, res) => {
             logger.info(`  - ${sub.area_name} (court: ${sub.court_id})`);
         });
 
-        // Get all active auctions from database
-        const allAuctions = await database.getActiveAuctions();
-        logger.info(`Total active auctions in database: ${allAuctions.length}`);
+        // Get all auctions from database (including inactive ones)
+        const allAuctions = await database.getAllAuctions(false);
+        logger.info(`Total auctions in database: ${allAuctions.length} (active + inactive)`);
         
         // Log sample auctions for debugging
         if (allAuctions.length > 0) {
@@ -86,11 +86,33 @@ router.get('/', requireAuthApi, async (req, res) => {
 
         logger.info(`Filtered results: ${relevantAuctions.length} relevant auctions (skipped: ${skippedNoPostalCode} no postal code, ${skippedNoCourtId} no court ID, checked: ${checkedCount})`);
 
-        // Sort by date (newest first) or created_at
+        // Sort: Active auctions first (by auction date), then inactive auctions (by auction date)
+        // Extract date for comparison
+        const getAuctionDate = (auction) => {
+            if (auction.normalizedDate) {
+                return new Date(auction.normalizedDate).getTime();
+            }
+            if (auction.date) {
+                const germanDateMatch = auction.date.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+                if (germanDateMatch) {
+                    const [, day, month, year] = germanDateMatch;
+                    return new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`).getTime();
+                }
+            }
+            return 0;
+        };
+
         relevantAuctions.sort((a, b) => {
-            const dateA = a.normalizedDate || a.date || a.crawledAt || '';
-            const dateB = b.normalizedDate || b.date || b.crawledAt || '';
-            return dateB.localeCompare(dateA);
+            // First sort by active status (active = 1, inactive = 0)
+            // Active auctions come first
+            if (a.active !== b.active) {
+                return (b.active || 0) - (a.active || 0);
+            }
+            
+            // Then sort by auction date (newest first within each group)
+            const dateA = getAuctionDate(a);
+            const dateB = getAuctionDate(b);
+            return dateB - dateA;
         });
 
         res.json({ auctions: relevantAuctions });

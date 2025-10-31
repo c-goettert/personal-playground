@@ -16,18 +16,25 @@ export default function Dashboard({ user }) {
   }, []);
 
   useEffect(() => {
-    // Filter municipalities based on input
+    // Filter municipalities based on input and exclude already subscribed ones
     if (municipalityInput.trim()) {
-      const filtered = municipalities.filter(mun =>
-        mun.toLowerCase().includes(municipalityInput.toLowerCase())
-      );
+      // Get list of already subscribed municipality names
+      const subscribedNames = subscriptions.map(sub => sub.area_name?.toLowerCase()).filter(Boolean);
+      
+      const filtered = municipalities.filter(mun => {
+        // Filter by input text
+        const matchesInput = mun.toLowerCase().includes(municipalityInput.toLowerCase());
+        // Exclude already subscribed municipalities
+        const notSubscribed = !subscribedNames.includes(mun.toLowerCase());
+        return matchesInput && notSubscribed;
+      });
       setFilteredMunicipalities(filtered);
       setShowSuggestions(filtered.length > 0);
     } else {
       setFilteredMunicipalities([]);
       setShowSuggestions(false);
     }
-  }, [municipalityInput, municipalities]);
+  }, [municipalityInput, municipalities, subscriptions]);
 
   useEffect(() => {
     // Close suggestions when clicking outside
@@ -87,6 +94,13 @@ export default function Dashboard({ user }) {
     // Check if municipality exists in list
     if (!municipalities.includes(municipalityInput.trim())) {
       alert('Bitte wählen Sie einen gültigen Ort aus der Liste');
+      return;
+    }
+
+    // Check if municipality is already subscribed
+    const subscribedNames = subscriptions.map(sub => sub.area_name?.toLowerCase()).filter(Boolean);
+    if (subscribedNames.includes(municipalityInput.trim().toLowerCase())) {
+      alert('Dieser Ort wurde bereits hinzugefügt');
       return;
     }
 

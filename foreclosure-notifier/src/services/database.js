@@ -757,26 +757,27 @@ class Database {
 
     async updateOrInsertAuction(auction) {
         return new Promise((resolve, reject) => {
-            // First try to update existing auction
+            // First try to find existing auction by ID
             this.db.get(
                 'SELECT id, details, active FROM auctions WHERE id = ?',
                 [auction.id],
-                (err, existing) => {
+                (err, existingById) => {
                     if (err) {
                         reject(err);
                         return;
                     }
 
-                    if (existing) {
+                    // If found by ID, update it
+                    if (existingById) {
                         // Update existing auction (don't change active status here - use reactivateAuction separately)
-                        const existingDetails = existing.details ? JSON.parse(existing.details) : {};
+                        const existingDetails = existingById.details ? JSON.parse(existingById.details) : {};
                         const newDetails = { ...existingDetails, ...auction.details };
                         if (auction.image) {
                             newDetails.image = auction.image;
                         }
 
                         // Check if auction was deactivated (read active from existing record)
-                        const wasDeactivated = existing.active === 0 || existing.active === null;
+                        const wasDeactivated = existingById.active === 0 || existingById.active === null;
 
                         this.db.run(
                             `UPDATE auctions SET 
@@ -804,8 +805,100 @@ class Database {
                                 }
                             }
                         );
+                    } else if (auction.link) {
+                        // Not found by ID, but we have a link - check for duplicate by link
+                        this.db.get(
+                            'SELECT id, details, active FROM auctions WHERE link = ?',
+                            [auction.link],
+                            (err2, existingByLink) => {
+                                if (err2) {
+                                    reject(err2);
+                                    return;
+                                }
+
+                                if (existingByLink) {
+                                    // Found duplicate by link - update existing auction and update its ID if needed
+                                    const existingDetails = existingByLink.details ? JSON.parse(existingByLink.details) : {};
+                                    const newDetails = { ...existingDetails, ...auction.details };
+                                    if (auction.image) {
+                                        newDetails.image = auction.image;
+                                    }
+
+                                    const wasDeactivated = existingByLink.active === 0 || existingByLink.active === null;
+
+                                    // Update the existing auction (including potentially updating the ID if it changed)
+                                    this.db.run(
+                                        `UPDATE auctions SET 
+                                            id = ?, title = ?, address = ?, postal_code = ?, price = ?, date = ?, 
+                                            link = ?, description = ?, details = ?, normalized_date = ?, normalized_price = ?
+                                        WHERE link = ?`,
+                                        [
+                                            auction.id, // Update ID to new one (in case title/address changed)
+                                            auction.title,
+                                            auction.address,
+                                            auction.postalCode || null,
+                                            auction.price,
+                                            auction.date,
+                                            auction.link,
+                                            auction.description,
+                                            JSON.stringify(newDetails),
+                                            auction.normalizedDate || null,
+                                            auction.normalizedPrice || null,
+                                            auction.link
+                                        ],
+                                        function(updateErr) {
+                                            if (updateErr) {
+                                                reject(updateErr);
+                                            } else {
+                                                logger.info(`Updated duplicate auction by link: ${auction.link} (old ID: ${existingByLink.id}, new ID: ${auction.id})`);
+                                                resolve({ updated: true, new: false, wasDeactivated });
+                                            }
+                                        }
+                                    );
+                                } else {
+                                    // No duplicate found - insert new auction
+                                    const details = auction.details || {};
+                                    if (auction.image) {
+                                        details.image = auction.image;
+                                    }
+
+                                    this.db.run(
+                                        `INSERT INTO auctions 
+                                            (id, title, address, postal_code, price, date, link, description, source, crawled_at, 
+                                             aktenzeichen, amtsgericht, property_type, details, court_id, normalized_date, normalized_price, active)
+                                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+                                        [
+                                            auction.id,
+                                            auction.title,
+                                            auction.address,
+                                            auction.postalCode || null,
+                                            auction.price,
+                                            auction.date,
+                                            auction.link,
+                                            auction.description,
+                                            auction.source,
+                                            auction.crawledAt,
+                                            auction.aktenzeichen,
+                                            auction.amtsgericht,
+                                            auction.details?.propertyType,
+                                            JSON.stringify(details),
+                                            auction.courtId || null,
+                                            auction.normalizedDate || null,
+                                            auction.normalizedPrice || null
+                                        ],
+                                        function(insertErr) {
+                                            if (insertErr) {
+                                                reject(insertErr);
+                                            } else {
+                                                resolve({ updated: true, new: true });
+                                            }
+                                        }
+                                    );
+                                }
+                            }
+                        );
                     } else {
-                        // Insert new auction
+                        // No link available - insert new auction without duplicate check
                         const details = auction.details || {};
                         if (auction.image) {
                             details.image = auction.image;
@@ -851,7 +944,7 @@ class Database {
 
     async deactivateExpiredAuctions() {
         return new Promise((resolve, reject) => {
-            // Deactivate auctions where normalized_date is in the past
+            // First, deactivate auctions with normalized_date in the past
             const now = new Date().toISOString();
             this.db.run(
                 `UPDATE auctions 
@@ -860,13 +953,97 @@ class Database {
                  AND normalized_date IS NOT NULL 
                  AND normalized_date < ?`,
                 [now],
-                function(err) {
+                (err) => {
                     if (err) {
                         reject(err);
-                    } else {
-                        logger.info(`Deactivated ${this.changes} expired auctions`);
-                        resolve(this.changes);
+                        return;
                     }
+                    
+                    // Also deactivate auctions without normalized_date but with date in the past
+                    // Parse German date format (DD.MM.YYYY) and check if it's in the past
+                    this.db.all(
+                        `SELECT id, date FROM auctions 
+                         WHERE active = 1 
+                         AND normalized_date IS NULL 
+                         AND date IS NOT NULL`,
+                        [],
+                        (err2, rows) => {
+                            if (err2) {
+                                reject(err2);
+                                return;
+                            }
+                            
+                            let deactivatedCount = 0;
+                            const today = new Date();
+                            today.setHours(0, 0, 0, 0);
+                            
+                            rows.forEach(row => {
+                                if (!row.date) return;
+                                
+                                // Try to parse German date format (DD.MM.YYYY)
+                                const dateMatch = row.date.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+                                if (dateMatch) {
+                                    const [, day, month, year] = dateMatch;
+                                    const auctionDate = new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+                                    auctionDate.setHours(0, 0, 0, 0);
+                                    
+                                    // If auction date is in the past, deactivate
+                                    if (auctionDate < today) {
+                                        this.db.run(
+                                            `UPDATE auctions 
+                                             SET active = 0, deactivated_at = CURRENT_TIMESTAMP 
+                                             WHERE id = ?`,
+                                            [row.id],
+                                            function(err3) {
+                                                if (!err3 && this.changes > 0) {
+                                                    deactivatedCount++;
+                                                }
+                                            }
+                                        );
+                                    }
+                                }
+                            });
+                            
+                            // Wait for all async updates to complete
+                            const updatePromises = rows.map(row => {
+                                return new Promise((resolveUpdate) => {
+                                    if (!row.date) {
+                                        resolveUpdate(false);
+                                        return;
+                                    }
+                                    
+                                    const dateMatch = row.date.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+                                    if (dateMatch) {
+                                        const [, day, month, year] = dateMatch;
+                                        const auctionDate = new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+                                        auctionDate.setHours(0, 0, 0, 0);
+                                        
+                                        if (auctionDate < today) {
+                                            this.db.run(
+                                                `UPDATE auctions 
+                                                 SET active = 0, deactivated_at = CURRENT_TIMESTAMP 
+                                                 WHERE id = ?`,
+                                                [row.id],
+                                                function(err3) {
+                                                    resolveUpdate(!err3 && this.changes > 0);
+                                                }
+                                            );
+                                        } else {
+                                            resolveUpdate(false);
+                                        }
+                                    } else {
+                                        resolveUpdate(false);
+                                    }
+                                });
+                            });
+                            
+                            Promise.all(updatePromises).then(results => {
+                                const deactivated = results.filter(r => r).length;
+                                logger.info(`Deactivated ${deactivated} expired auctions (with normalized_date and parsed dates)`);
+                                resolve(deactivated);
+                            });
+                        }
+                    );
                 }
             );
         });
