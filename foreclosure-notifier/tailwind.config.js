@@ -8,16 +8,17 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#e8f6f6',
+          100: '#c4e9e9',
+          200: '#9ddbdb',
+          300: '#75cdcd',
+          400: '#52bebe',
+          500: '#369898', // Primary color (Logo green)
+          600: '#2d7a7a',
+          700: '#245c5c',
+          800: '#1b3e3e',
+          900: '#122020',
+          DEFAULT: '#369898', // Default primary color
         },
       },
     },

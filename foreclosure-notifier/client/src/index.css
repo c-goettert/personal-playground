@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-primary-50: #e8f6f6;
+  --color-primary-100: #c4e9e9;
+  --color-primary-200: #9ddbdb;
+  --color-primary-300: #75cdcd;
+  --color-primary-400: #52bebe;
+  --color-primary-500: #369898;
+  --color-primary-600: #2d7a7a;
+  --color-primary-700: #245c5c;
+  --color-primary-800: #1b3e3e;
+  --color-primary-900: #122020;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',

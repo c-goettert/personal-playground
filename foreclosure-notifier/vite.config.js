@@ -4,6 +4,8 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  root: './',
+  publicDir: 'public',
   server: {
     port: 5173,
     proxy: {

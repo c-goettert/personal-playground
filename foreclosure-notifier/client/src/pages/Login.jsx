@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import Logo from '../components/Logo';
 
 export default function Login({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -71,12 +72,15 @@ export default function Login({ onLogin }) {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
         <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
           <div className="text-center">
-            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+            <div className="flex justify-center mb-6">
+              <Logo className="h-16" />
+            </div>
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary-100 mb-4">
               <svg
-                className="h-6 w-6 text-green-600"
+                className="h-6 w-6 text-primary-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -108,10 +112,13 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
       <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <div className="flex justify-center mb-6">
+            <Logo className="h-16" />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
             Anmelden oder Registrieren
           </h1>
           <p className="text-gray-600">
@@ -150,7 +157,7 @@ export default function Login({ onLogin }) {
           </button>
         </form>
 
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+        <div className="mt-6 p-4 bg-primary-50 rounded-lg border border-primary-100">
           <p className="text-sm text-gray-700">
             <strong className="block mb-1">So funktioniert's:</strong>
             Geben Sie einfach Ihre E-Mail-Adresse ein. Sie erhalten einen Magic-Link per E-Mail.
