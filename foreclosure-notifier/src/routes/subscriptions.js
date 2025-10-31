@@ -4,9 +4,11 @@ const { requireAuthApi } = require('../middleware/auth');
 const logger = require('../utils/logger');
 
 let database;
+let municipalityService;
 
 function initialize(services) {
     database = services.database;
+    municipalityService = services.municipalityService;
 }
 
 /**
@@ -24,15 +26,16 @@ router.get('/', requireAuthApi, async (req, res) => {
 });
 
 /**
- * GET /api/subscriptions/courts - Get all available courts
+ * GET /api/subscriptions/municipalities - Get all available municipalities
  */
-router.get('/courts', requireAuthApi, async (req, res) => {
+router.get('/municipalities', requireAuthApi, async (req, res) => {
     try {
-        const courts = await database.getAllCourts();
-        res.json({ courts });
+        // Get municipalities from MunicipalityService (reads from JSON)
+        const municipalities = municipalityService.getMunicipalitiesByCourt('mannheim');
+        res.json({ municipalities });
     } catch (error) {
-        logger.error('Failed to get courts:', error);
-        res.status(500).json({ error: 'Failed to get courts' });
+        logger.error('Failed to get municipalities:', error);
+        res.status(500).json({ error: 'Failed to get municipalities' });
     }
 });
 
@@ -42,7 +45,7 @@ router.get('/courts', requireAuthApi, async (req, res) => {
 router.get('/postal-codes/:courtId', requireAuthApi, async (req, res) => {
     try {
         const { courtId } = req.params;
-        const postalCodes = await database.getPostalCodesByCourt(courtId);
+        const postalCodes = municipalityService.getPostalCodesByCourt(courtId);
         
         // Group by area name
         const areas = {};
@@ -62,63 +65,63 @@ router.get('/postal-codes/:courtId', requireAuthApi, async (req, res) => {
 });
 
 /**
- * POST /api/subscriptions - Add subscription
+ * POST /api/subscriptions - Add subscription (simplified - only municipality)
  */
 router.post('/', requireAuthApi, async (req, res) => {
     try {
         const userEmail = req.session.user.email;
-        const { postalCode, areaName, courtId } = req.body;
+        const { municipality } = req.body;
 
-        if (!courtId) {
-            return res.status(400).json({ error: 'courtId is required' });
+        if (!municipality) {
+            return res.status(400).json({ error: 'Gemeinde ist erforderlich' });
         }
 
-        if (!postalCode && !areaName) {
-            return res.status(400).json({ error: 'Either postalCode or areaName is required' });
+        // Fixed to Mannheim court
+        const courtId = 'mannheim';
+
+        // Validate municipality exists
+        if (!municipalityService.isValidMunicipality(courtId, municipality)) {
+            return res.status(400).json({ error: 'Ungültige Gemeinde' });
         }
 
-        const success = await database.addSubscription(userEmail, postalCode || null, areaName || null, courtId);
+        const success = await database.addSubscription(userEmail, null, municipality, courtId);
         
         if (success) {
-            res.json({ success: true, message: 'Subscription added' });
+            res.json({ success: true, message: 'Abonnement hinzugefügt' });
         } else {
-            res.status(400).json({ error: 'Subscription already exists' });
+            res.status(400).json({ error: 'Abonnement existiert bereits' });
         }
     } catch (error) {
         logger.error('Failed to add subscription:', error);
-        res.status(500).json({ error: 'Failed to add subscription' });
+        res.status(500).json({ error: 'Fehler beim Hinzufügen des Abonnements' });
     }
 });
 
 /**
- * DELETE /api/subscriptions - Remove subscription
+ * DELETE /api/subscriptions - Remove subscription (simplified - only municipality)
  */
 router.delete('/', requireAuthApi, async (req, res) => {
     try {
         const userEmail = req.session.user.email;
-        const { postalCode, areaName, courtId } = req.body;
+        const { municipality } = req.body;
 
-        if (!courtId) {
-            return res.status(400).json({ error: 'courtId is required' });
+        if (!municipality) {
+            return res.status(400).json({ error: 'Gemeinde ist erforderlich' });
         }
 
-        let success = false;
-        if (areaName) {
-            success = await database.removeAreaSubscription(userEmail, areaName, courtId);
-        } else if (postalCode) {
-            success = await database.removeSubscription(userEmail, postalCode, courtId);
-        } else {
-            return res.status(400).json({ error: 'Either postalCode or areaName is required' });
-        }
+        // Fixed to Mannheim court
+        const courtId = 'mannheim';
+
+        const success = await database.removeAreaSubscription(userEmail, municipality, courtId);
 
         if (success) {
-            res.json({ success: true, message: 'Subscription removed' });
+            res.json({ success: true, message: 'Abonnement entfernt' });
         } else {
-            res.status(404).json({ error: 'Subscription not found' });
+            res.status(404).json({ error: 'Abonnement nicht gefunden' });
         }
     } catch (error) {
         logger.error('Failed to remove subscription:', error);
-        res.status(500).json({ error: 'Failed to remove subscription' });
+        res.status(500).json({ error: 'Fehler beim Entfernen des Abonnements' });
     }
 });
 

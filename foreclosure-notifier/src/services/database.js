@@ -56,6 +56,8 @@ class Database {
                     court_id TEXT,
                     normalized_date TEXT,
                     normalized_price REAL,
+                    active INTEGER DEFAULT 1,
+                    deactivated_at DATETIME,
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 )
             `;
@@ -155,6 +157,27 @@ class Database {
                             logger.warn('Could not add normalized_price column (may already exist):', err.message);
                         }
                     });
+
+                    // Try to add active column if it doesn't exist
+                    this.db.run('ALTER TABLE auctions ADD COLUMN active INTEGER DEFAULT 1', (err) => {
+                        if (err && !err.message.includes('duplicate column')) {
+                            logger.warn('Could not add active column (may already exist):', err.message);
+                        } else {
+                            // Set all existing auctions to active=1 if column was just added
+                            this.db.run('UPDATE auctions SET active = 1 WHERE active IS NULL', (updateErr) => {
+                                if (updateErr) {
+                                    logger.warn('Could not set default active values:', updateErr.message);
+                                }
+                            });
+                        }
+                    });
+
+                    // Try to add deactivated_at column if it doesn't exist
+                    this.db.run('ALTER TABLE auctions ADD COLUMN deactivated_at DATETIME', (err) => {
+                        if (err && !err.message.includes('duplicate column')) {
+                            logger.warn('Could not add deactivated_at column (may already exist):', err.message);
+                        }
+                    });
                 });
 
                 this.db.run(createCrawlHistoryTable, (err) => {
@@ -214,8 +237,8 @@ class Database {
         return new Promise((resolve, reject) => {
             const stmt = this.db.prepare(`
                 INSERT OR IGNORE INTO auctions 
-                (id, title, address, postal_code, price, date, link, description, source, crawled_at, aktenzeichen, amtsgericht, property_type, details, court_id, normalized_date, normalized_price)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (id, title, address, postal_code, price, date, link, description, source, crawled_at, aktenzeichen, amtsgericht, property_type, details, court_id, normalized_date, normalized_price, active)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             `, (err) => {
                 if (err) {
                     reject(err);
@@ -311,17 +334,20 @@ class Database {
         });
     }
 
-    async getAllAuctions() {
+    async getAllAuctions(activeOnly = false) {
         return new Promise((resolve, reject) => {
-            this.db.all(
-                'SELECT * FROM auctions ORDER BY created_at DESC',
-                [],
-                (err, rows) => {
-                    if (err) {
-                        reject(err);
-                    } else {
-                        // Convert database rows to auction objects
-                        const auctions = rows.map(row => ({
+            const query = activeOnly 
+                ? 'SELECT * FROM auctions WHERE active = 1 ORDER BY created_at DESC'
+                : 'SELECT * FROM auctions ORDER BY created_at DESC';
+            
+            this.db.all(query, [], (err, rows) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    // Convert database rows to auction objects
+                    const auctions = rows.map(row => {
+                        const details = row.details ? JSON.parse(row.details) : {};
+                        return {
                             id: row.id,
                             title: row.title,
                             address: row.address,
@@ -329,7 +355,7 @@ class Database {
                             price: row.price,
                             date: row.date,
                             link: row.link,
-                            image: null, // Images not stored in DB
+                            image: details.image || null, // Extract image from details
                             description: row.description,
                             courtId: row.court_id,
                             aktenzeichen: row.aktenzeichen,
@@ -338,13 +364,19 @@ class Database {
                             normalizedPrice: row.normalized_price,
                             crawledAt: row.crawled_at,
                             source: row.source,
-                            details: row.details ? JSON.parse(row.details) : {}
-                        }));
-                        resolve(auctions);
-                    }
+                            active: row.active !== undefined ? row.active : 1,
+                            deactivatedAt: row.deactivated_at || null,
+                            details: details
+                        };
+                    });
+                    resolve(auctions);
                 }
-            );
+            });
         });
+    }
+
+    async getActiveAuctions() {
+        return this.getAllAuctions(true);
     }
 
     // User management methods
@@ -358,6 +390,22 @@ class Database {
                         reject(err);
                     } else {
                         resolve(row);
+                    }
+                }
+            );
+        });
+    }
+
+    async getAllUsers() {
+        return new Promise((resolve, reject) => {
+            this.db.all(
+                'SELECT email FROM users',
+                [],
+                (err, rows) => {
+                    if (err) {
+                        reject(err);
+                    } else {
+                        resolve(rows);
                     }
                 }
             );
@@ -623,7 +671,7 @@ class Database {
         });
     }
 
-    async getSubscribersForPostalCode(postalCode, courtId) {
+    async getSubscribersForPostalCode(postalCode, courtId, municipalityService) {
         return new Promise((resolve, reject) => {
             // Get users who subscribed to this specific postal code
             this.db.all(
@@ -637,22 +685,254 @@ class Database {
                         const directSubscribers = rows.map(row => row.user_email);
                         
                         // Also get users who subscribed to an area that includes this postal code
+                        // Use MunicipalityService to check which municipalities contain this postal code
                         this.db.all(
-                            `SELECT DISTINCT us.user_email 
-                             FROM user_subscriptions us
-                             JOIN postal_codes pc ON us.area_name = pc.area_name AND us.court_id = pc.court_id
-                             WHERE pc.postal_code = ? AND pc.court_id = ? AND us.postal_code IS NULL`,
-                            [postalCode, courtId],
+                            `SELECT DISTINCT user_email, area_name 
+                             FROM user_subscriptions 
+                             WHERE court_id = ? AND postal_code IS NULL AND area_name IS NOT NULL`,
+                            [courtId],
                             (err, areaRows) => {
                                 if (err) {
                                     reject(err);
                                 } else {
-                                    const areaSubscribers = areaRows.map(row => row.user_email);
+                                    // Filter areas that contain this postal code using MunicipalityService
+                                    const areaSubscribers = areaRows
+                                        .filter(row => {
+                                            if (!municipalityService) return false;
+                                            return municipalityService.isPostalCodeInMunicipality(
+                                                postalCode,
+                                                row.area_name,
+                                                courtId
+                                            );
+                                        })
+                                        .map(row => row.user_email);
+                                    
                                     const allSubscribers = [...new Set([...directSubscribers, ...areaSubscribers])];
                                     resolve(allSubscribers);
                                 }
                             }
                         );
+                    }
+                }
+            );
+        });
+    }
+
+    async updateAuction(auctionId, updates) {
+        return new Promise((resolve, reject) => {
+            const updateFields = [];
+            const updateValues = [];
+
+            if (updates.courtId !== undefined) {
+                updateFields.push('court_id = ?');
+                updateValues.push(updates.courtId);
+            }
+            if (updates.postalCode !== undefined) {
+                updateFields.push('postal_code = ?');
+                updateValues.push(updates.postalCode);
+            }
+            if (updates.details !== undefined) {
+                updateFields.push('details = ?');
+                updateValues.push(JSON.stringify(updates.details));
+            }
+
+            if (updateFields.length === 0) {
+                resolve(false);
+                return;
+            }
+
+            updateValues.push(auctionId);
+
+            const sql = `UPDATE auctions SET ${updateFields.join(', ')} WHERE id = ?`;
+            
+            this.db.run(sql, updateValues, function(err) {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve(this.changes > 0);
+                }
+            });
+        });
+    }
+
+    async updateOrInsertAuction(auction) {
+        return new Promise((resolve, reject) => {
+            // First try to update existing auction
+            this.db.get(
+                'SELECT id, details, active FROM auctions WHERE id = ?',
+                [auction.id],
+                (err, existing) => {
+                    if (err) {
+                        reject(err);
+                        return;
+                    }
+
+                    if (existing) {
+                        // Update existing auction (don't change active status here - use reactivateAuction separately)
+                        const existingDetails = existing.details ? JSON.parse(existing.details) : {};
+                        const newDetails = { ...existingDetails, ...auction.details };
+                        if (auction.image) {
+                            newDetails.image = auction.image;
+                        }
+
+                        // Check if auction was deactivated (read active from existing record)
+                        const wasDeactivated = existing.active === 0 || existing.active === null;
+
+                        this.db.run(
+                            `UPDATE auctions SET 
+                                title = ?, address = ?, postal_code = ?, price = ?, date = ?, 
+                                link = ?, description = ?, details = ?, normalized_date = ?, normalized_price = ?
+                            WHERE id = ?`,
+                            [
+                                auction.title,
+                                auction.address,
+                                auction.postalCode || null,
+                                auction.price,
+                                auction.date,
+                                auction.link,
+                                auction.description,
+                                JSON.stringify(newDetails),
+                                auction.normalizedDate || null,
+                                auction.normalizedPrice || null,
+                                auction.id
+                            ],
+                            function(updateErr) {
+                                if (updateErr) {
+                                    reject(updateErr);
+                                } else {
+                                    resolve({ updated: true, new: false, wasDeactivated });
+                                }
+                            }
+                        );
+                    } else {
+                        // Insert new auction
+                        const details = auction.details || {};
+                        if (auction.image) {
+                            details.image = auction.image;
+                        }
+
+                        this.db.run(
+                            `INSERT INTO auctions 
+                                (id, title, address, postal_code, price, date, link, description, source, crawled_at, 
+                                 aktenzeichen, amtsgericht, property_type, details, court_id, normalized_date, normalized_price, active)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+                            [
+                                auction.id,
+                                auction.title,
+                                auction.address,
+                                auction.postalCode || null,
+                                auction.price,
+                                auction.date,
+                                auction.link,
+                                auction.description,
+                                auction.source,
+                                auction.crawledAt,
+                                auction.aktenzeichen,
+                                auction.amtsgericht,
+                                auction.details?.propertyType,
+                                JSON.stringify(details),
+                                auction.courtId || null,
+                                auction.normalizedDate || null,
+                                auction.normalizedPrice || null
+                            ],
+                            function(insertErr) {
+                                if (insertErr) {
+                                    reject(insertErr);
+                                } else {
+                                    resolve({ updated: true, new: true });
+                                }
+                            }
+                        );
+                    }
+                }
+            );
+        });
+    }
+
+    async deactivateExpiredAuctions() {
+        return new Promise((resolve, reject) => {
+            // Deactivate auctions where normalized_date is in the past
+            const now = new Date().toISOString();
+            this.db.run(
+                `UPDATE auctions 
+                 SET active = 0, deactivated_at = CURRENT_TIMESTAMP 
+                 WHERE active = 1 
+                 AND normalized_date IS NOT NULL 
+                 AND normalized_date < ?`,
+                [now],
+                function(err) {
+                    if (err) {
+                        reject(err);
+                    } else {
+                        logger.info(`Deactivated ${this.changes} expired auctions`);
+                        resolve(this.changes);
+                    }
+                }
+            );
+        });
+    }
+
+    async deactivateAuctionsWithInvalidLinks(invalidLinkIds) {
+        if (!invalidLinkIds || invalidLinkIds.length === 0) {
+            return Promise.resolve(0);
+        }
+
+        return new Promise((resolve, reject) => {
+            // Create placeholders for IN clause
+            const placeholders = invalidLinkIds.map(() => '?').join(',');
+            const query = `
+                UPDATE auctions 
+                SET active = 0, deactivated_at = CURRENT_TIMESTAMP 
+                WHERE active = 1 
+                AND id IN (${placeholders})
+            `;
+
+            this.db.run(query, invalidLinkIds, function(err) {
+                if (err) {
+                    reject(err);
+                } else {
+                    logger.info(`Deactivated ${this.changes} auctions with invalid links`);
+                    resolve(this.changes);
+                }
+            });
+        });
+    }
+
+    async deleteOldDeactivatedAuctions(days = 14) {
+        return new Promise((resolve, reject) => {
+            // SQLite datetime calculation: subtract days from now
+            const dateThreshold = new Date();
+            dateThreshold.setDate(dateThreshold.getDate() - days);
+            const thresholdISO = dateThreshold.toISOString();
+
+            this.db.run(
+                `DELETE FROM auctions 
+                 WHERE active = 0 
+                 AND deactivated_at IS NOT NULL 
+                 AND deactivated_at < ?`,
+                [thresholdISO],
+                function(err) {
+                    if (err) {
+                        reject(err);
+                    } else {
+                        logger.info(`Deleted ${this.changes} old deactivated auctions (older than ${days} days)`);
+                        resolve(this.changes);
+                    }
+                }
+            );
+        });
+    }
+
+    async reactivateAuction(auctionId) {
+        return new Promise((resolve, reject) => {
+            this.db.run(
+                'UPDATE auctions SET active = 1, deactivated_at = NULL WHERE id = ?',
+                [auctionId],
+                function(err) {
+                    if (err) {
+                        reject(err);
+                    } else {
+                        resolve(this.changes > 0);
                     }
                 }
             );

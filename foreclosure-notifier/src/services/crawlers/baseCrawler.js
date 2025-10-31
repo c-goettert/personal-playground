@@ -28,6 +28,12 @@ class BaseCrawler {
      * @returns {Object} Normalized auction object
      */
     normalizeAuction(rawAuction, sourceUrl) {
+        const details = rawAuction.details || {};
+        // Store image in details if it exists
+        if (rawAuction.image) {
+            details.image = rawAuction.image;
+        }
+        
         const normalized = {
             id: this.generateAuctionId(rawAuction, sourceUrl),
             title: rawAuction.title || null,
@@ -45,7 +51,7 @@ class BaseCrawler {
             normalizedPrice: this.normalizePrice(rawAuction.price),
             crawledAt: rawAuction.crawledAt || new Date().toISOString(),
             source: sourceUrl,
-            details: rawAuction.details || {}
+            details: details
         };
 
         return normalized;

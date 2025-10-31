@@ -10,6 +10,7 @@ require('dotenv').config();
 const CrawlerManager = require('./src/services/crawlerManager');
 const Database = require('./src/services/database');
 const EmailService = require('./src/services/emailService');
+const MunicipalityService = require('./src/services/municipalityService');
 const logger = require('./src/utils/logger');
 
 async function testAllPersonalized() {
@@ -23,12 +24,16 @@ async function testAllPersonalized() {
         const crawlerManager = new CrawlerManager();
         const database = new Database();
         const emailService = new EmailService();
+        const municipalityService = new MunicipalityService(database);
 
         await database.initialize();
         logger.info('Database initialized');
 
         await emailService.initialize();
         logger.info('Email service initialized');
+
+        municipalityService.loadMunicipalities();
+        logger.info('Municipality service initialized');
 
         await crawlerManager.initialize(database);
         logger.info('Crawler manager initialized');
@@ -45,7 +50,7 @@ async function testAllPersonalized() {
         }
 
         // Send personalized newsletters to all users based on their subscriptions
-        await sendPersonalizedNewsletters(allAuctions, database, emailService);
+        await sendPersonalizedNewsletters(allAuctions, database, emailService, municipalityService);
 
         // Close database connection
         await database.close();
@@ -69,8 +74,9 @@ async function testAllPersonalized() {
  * @param {Array} allAuctions - Array of all auction objects
  * @param {Database} database - Database instance
  * @param {EmailService} emailService - Email service instance
+ * @param {MunicipalityService} municipalityService - Municipality service instance
  */
-async function sendPersonalizedNewsletters(allAuctions, database, emailService) {
+async function sendPersonalizedNewsletters(allAuctions, database, emailService, municipalityService) {
     // Group auctions by court and postal code
     const auctionsByPostalCode = {};
 
@@ -129,9 +135,8 @@ async function sendPersonalizedNewsletters(allAuctions, database, emailService) 
                     
                     // Area subscription - check if postal code belongs to area
                     if (sub.area_name && !sub.postal_code) {
-                        // Check if this postal code belongs to the subscribed area
-                        const areaPostalCodes = await database.getPostalCodesByArea(sub.area_name, sub.court_id);
-                        if (areaPostalCodes.includes(auction.postalCode)) {
+                        // Check if this postal code belongs to the subscribed area using MunicipalityService
+                        if (municipalityService.isPostalCodeInMunicipality(auction.postalCode, sub.area_name, sub.court_id)) {
                             relevantAuctions.set(auction.id, auction);
                         }
                     }

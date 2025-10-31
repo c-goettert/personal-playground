@@ -7,11 +7,18 @@
     "start": "node run-once.js",
     "server": "node src/server.js",
     "dev": "nodemon run-once.js",
-    "dev-server": "nodemon src/server.js",
+    "dev-server": "concurrently \"npm run dev-vite\" \"nodemon src/server.js\"",
+    "dev-vite": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "test-email": "node test-email.js",
     "test-all": "node test-all-auctions.js",
     "test-duplicates": "node test-new-auctions-only.js",
-    "test-personalized": "node test-all-personalized.js"
+    "test-personalized": "node test-all-personalized.js",
+    "import-postal-codes": "node scripts/import-postal-codes.js",
+    "update-images": "node scripts/update-auction-images.js",
+    "crawl": "node scripts/crawl-and-update.js",
+    "send-newsletters": "node scripts/send-newsletters.js"
   },
   "keywords": [
     "crawler",
@@ -38,10 +45,21 @@
     "dotenv": "^16.3.1",
     "winston": "^3.11.0",
     "express": "^4.18.2",
-    "express-session": "^1.17.3"
+    "express-session": "^1.17.3",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.20.0"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1"
+    "nodemon": "^3.0.1",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.16",
+    "concurrently": "^8.2.2",
+    "postcss": "^8.4.32",
+    "tailwindcss": "^3.3.6",
+    "vite": "^5.0.8"
   },
   "engines": {
     "node": ">=18.0.0"
