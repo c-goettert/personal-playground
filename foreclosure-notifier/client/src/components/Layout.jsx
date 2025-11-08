@@ -27,10 +27,10 @@ export default function Layout({ children, user, onLogout }) {
       {/* Navigation */}
       <nav className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-20">
+          <div className="flex items-center justify-between py-4">
             <div className="flex items-center">
               <Link to="/dashboard" className="flex items-center">
-                <Logo className="h-14" />
+                <Logo imageClassName="h-12 sm:h-14" />
               </Link>
               <div className="hidden sm:ml-8 sm:flex sm:space-x-6">
                 <Link

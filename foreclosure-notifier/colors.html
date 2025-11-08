@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Sign In - Forced Auctions Newsletter</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "primary": "#136dec",
+              "background-light": "#f6f7f8",
+              "background-dark": "#101822",
+            },
+            fontFamily: {
+              "display": ["Work Sans", "Noto Sans", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display">
+<div class="relative flex min-h-screen w-full flex-col group/design-root" style='font-family: "Work Sans", "Noto Sans", sans-serif;'>
+<div class="flex flex-1 w-full">
+<div class="flex flex-1 flex-col justify-center items-center p-6 lg:p-12">
+<div class="w-full max-w-md">
+<div class="mb-8 text-center">
+<h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Sign In</h1>
+<p class="mt-2 text-base text-slate-600 dark:text-slate-400">Welcome back! Please enter your details.</p>
+</div>
+<div class="space-y-4">
+<div class="flex max-w-full flex-wrap items-end gap-4">
+<label class="flex flex-col min-w-40 flex-1">
+<p class="text-sm font-medium leading-normal pb-2 text-slate-700 dark:text-white">Email Address</p>
+<input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-[#324867] bg-white dark:bg-[#192433] focus:border-primary dark:focus:border-primary h-14 placeholder:text-slate-400 dark:placeholder:text-[#92a9c9] p-[15px] text-base font-normal leading-normal" placeholder="Enter your email" value=""/>
+</label>
+</div>
+<div class="flex max-w-full flex-wrap items-end gap-4">
+<label class="flex flex-col min-w-40 flex-1">
+<p class="text-sm font-medium leading-normal pb-2 text-slate-700 dark:text-white">Password</p>
+<div class="flex w-full flex-1 items-stretch rounded-lg">
+<input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-[#324867] bg-white dark:bg-[#192433] focus:border-primary dark:focus:border-primary h-14 placeholder:text-slate-400 dark:placeholder:text-[#92a9c9] p-[15px] rounded-r-none border-r-0 pr-2 text-base font-normal leading-normal" placeholder="Enter your password" type="password" value=""/>
+<button class="text-slate-500 dark:text-[#92a9c9] flex border border-slate-300 dark:border-[#324867] bg-white dark:bg-[#192433] items-center justify-center pr-4 rounded-r-lg border-l-0 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary">
+<span class="material-symbols-outlined" data-icon="Eye" data-size="24px" data-weight="regular">visibility</span>
+</button>
+</div>
+</label>
+</div>
+</div>
+<div class="flex items-center justify-end mt-4">
+<a class="text-sm font-medium text-primary hover:underline" href="#">Forgot Password?</a>
+</div>
+<button class="flex items-center justify-center w-full h-14 px-6 mt-6 bg-primary text-white rounded-lg text-base font-medium transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary dark:focus:ring-offset-background-dark">
+                        Sign In
+                    </button>
+<div class="relative my-8 flex items-center">
+<div class="flex-grow border-t border-slate-300 dark:border-slate-700"></div>
+<span class="flex-shrink mx-4 text-sm text-slate-500 dark:text-slate-400">Or continue with</span>
+<div class="flex-grow border-t border-slate-300 dark:border-slate-700"></div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="flex items-center justify-center w-full h-12 px-6 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white rounded-lg text-sm font-medium transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary dark:focus:ring-offset-background-dark">
+<svg class="w-5 h-5 mr-2" data-alt="Google logo" viewbox="0 0 48 48"><path d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z" fill="#FFC107"></path><path d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z" fill="#FF3D00"></path><path d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z" fill="#4CAF50"></path><path d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C42.022,35.592,44,30.584,44,24C44,22.659,43.862,21.35,43.611,20.083z" fill="#1976D2"></path></svg>
+                            Google
+                        </button>
+<button class="flex items-center justify-center w-full h-12 px-6 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white rounded-lg text-sm font-medium transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary dark:focus:ring-offset-background-dark">
+<svg class="w-5 h-5 mr-2" data-alt="LinkedIn logo" fill="currentColor" viewbox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"></path></svg>
+                            LinkedIn
+                        </button>
+</div>
+<p class="mt-8 text-center text-sm text-slate-600 dark:text-slate-400">
+                        Don't have an account? <a class="font-medium text-primary hover:underline" href="#">Sign Up</a>
+</p>
+</div>
+</div>
+<div class="hidden lg:flex flex-1 items-center justify-center bg-slate-100 dark:bg-black/20 p-12">
+<div class="w-full max-w-md">
+<div class="flex flex-col items-center text-center">
+<div class="flex items-center justify-center w-20 h-20 bg-primary rounded-full mb-6">
+<span class="material-symbols-outlined text-white text-5xl">gavel</span>
+</div>
+<h2 class="text-3xl font-bold text-slate-900 dark:text-white">Unlock Auction Insights</h2>
+<p class="mt-4 text-lg text-slate-600 dark:text-slate-400">Your command center for auction newsletters and intelligence data.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</body></html>

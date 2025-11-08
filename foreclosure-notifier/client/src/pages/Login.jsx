@@ -116,7 +116,8 @@ export default function Login({ onLogin }) {
       <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-6">
-            <Logo className="h-16" />
+            <Logo imageClassName="h-16" />
+            <Logo imageClassName="h-16" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
             Anmelden oder Registrieren
