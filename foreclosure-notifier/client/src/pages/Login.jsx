@@ -75,8 +75,16 @@ export default function Login({ onLogin }) {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
         <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
           <div className="text-center">
-            <div className="flex justify-center mb-6">
-              <Logo className="h-16" />
+            <div className="flex flex-col items-center mb-6 space-y-3">
+              <Logo imageClassName="h-16" showText={false} />
+              <div className="leading-tight text-slate-900">
+                <span className="block text-xl font-semibold tracking-tight">
+                  Zwangsversteigerungen
+                </span>
+                <span className="block text-sm font-medium text-slate-500">
+                  Rhein&nbsp;Neckar
+                </span>
+              </div>
             </div>
             <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
               <svg
@@ -115,9 +123,16 @@ export default function Login({ onLogin }) {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
       <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
         <div className="text-center mb-8">
-          <div className="flex justify-center mb-6">
-            <Logo imageClassName="h-16" />
-            <Logo imageClassName="h-16" />
+          <div className="flex flex-col items-center mb-6 space-y-3">
+            <Logo imageClassName="h-16" showText={false} />
+            <div className="leading-tight text-slate-900">
+              <span className="block text-xl font-semibold tracking-tight">
+                Zwangsversteigerungen
+              </span>
+              <span className="block text-sm font-medium text-slate-500">
+                Rhein&nbsp;Neckar
+              </span>
+            </div>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
             Anmelden oder Registrieren
