@@ -16,6 +16,13 @@ export default defineConfig({
       '/auth': {
         target: 'http://localhost:3000',
         changeOrigin: true,
+        bypass(req) {
+          const wantsHtml = req.headers.accept && req.headers.accept.includes('text/html');
+          if (req.method === 'GET' && wantsHtml && req.url.startsWith('/auth/login')) {
+            return '/index.html';
+          }
+          return null;
+        },
       }
     }
   },

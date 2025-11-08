@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const router = express.Router();
 const AuthService = require('../services/authService');
 const EmailService = require('../services/emailService');
@@ -20,54 +21,35 @@ function initialize(services) {
 }
 
 /**
- * GET /auth/login - Show unified login/registration page
- * GET /auth/register - Redirects to /auth/login (for backward compatibility)
+ * Helper: decide how to serve the React login page depending on environment.
+ */
+function serveFrontendLogin(req, res) {
+    const acceptsJson = req.headers.accept && req.headers.accept.includes('application/json');
+    if (acceptsJson) {
+        return res.json({ message: 'Use POST /auth/login to request a magic link.' });
+    }
+
+    const isProduction = process.env.NODE_ENV === 'production';
+    if (isProduction) {
+        const distIndexPath = path.join(__dirname, '../../dist/index.html');
+        return res.sendFile(distIndexPath);
+    }
+
+    const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+    const devUrl = process.env.FRONTEND_DEV_URL || 'http://localhost:5173';
+    return res.redirect(`${devUrl}/auth/login${query}`);
+}
+
+/**
+ * GET /auth/login - serve SPA login (React)
  */
 router.get('/login', (req, res) => {
-    const error = req.query.error;
-    const info = req.query.info;
-    res.send(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="UTF-8">
-            <title>Anmelden - Zwangsversteigerungs Newsletter</title>
-            <style>
-                body { font-family: Arial, sans-serif; max-width: 400px; margin: 50px auto; padding: 20px; }
-                h1 { color: #2c3e50; }
-                .form-group { margin-bottom: 15px; }
-                label { display: block; margin-bottom: 5px; font-weight: bold; }
-                input[type="email"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
-                button { background-color: #3498db; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; width: 100%; }
-                button:hover { background-color: #2980b9; }
-                .error { color: red; margin-top: 10px; padding: 10px; background-color: #fee; border-radius: 4px; }
-                .info { color: #666; font-size: 0.9em; margin-top: 10px; padding: 10px; background-color: #e8f4f8; border-radius: 4px; }
-            </style>
-        </head>
-        <body>
-            <h1>Anmelden oder Registrieren</h1>
-            ${error ? `<div class="error">${escapeHtml(error)}</div>` : ''}
-            ${info ? `<div class="info">${escapeHtml(info)}</div>` : ''}
-            <form method="POST" action="/auth/login">
-                <div class="form-group">
-                    <label for="email">E-Mail-Adresse:</label>
-                    <input type="email" id="email" name="email" required>
-                </div>
-                <button type="submit">Magic-Link anfordern</button>
-            </form>
-            <div class="info" style="margin-top: 20px;">
-                <p><strong>So funktioniert's:</strong></p>
-                <p>Geben Sie einfach Ihre E-Mail-Adresse ein. Sie erhalten einen Magic-Link per E-Mail.</p>
-                <p>Falls Sie bereits registriert sind, melden Sie sich damit an. Falls nicht, wird automatisch ein neues Konto erstellt.</p>
-            </div>
-        </body>
-        </html>
-    `);
+    serveFrontendLogin(req, res);
 });
 
-// Redirect /register to /login for backward compatibility
+// Redirect /register to React login for backward compatibility
 router.get('/register', (req, res) => {
-    res.redirect('/auth/login');
+    serveFrontendLogin(req, res);
 });
 
 /**
