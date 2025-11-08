@@ -102,7 +102,7 @@ export default function Auctions({ user }) {
   // Show empty state if no subscriptions or no auctions
   if (subscriptions.length === 0) {
     return (
-      <div className="px-4 sm:px-6 lg:px-8">
+      <div>
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Versteigerungen</h1>
           <p className="mt-2 text-sm text-gray-600">
@@ -151,7 +151,7 @@ export default function Auctions({ user }) {
 
   if (auctions.length === 0) {
     return (
-      <div className="px-4 sm:px-6 lg:px-8">
+      <div>
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Versteigerungen</h1>
           <p className="mt-2 text-sm text-gray-600">
@@ -196,7 +196,7 @@ export default function Auctions({ user }) {
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8">
+    <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900">Versteigerungen</h1>
         <p className="mt-2 text-sm text-gray-600">

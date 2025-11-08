@@ -13,9 +13,9 @@
 
   html {
     @apply h-full;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
   body {
     @apply min-h-full bg-background-light text-slate-900 font-sans;
